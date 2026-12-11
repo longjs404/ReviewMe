@@ -15,6 +15,7 @@ import '../theme.dart';
 import '../widgets/questions.dart';
 import '../widgets/summary_view.dart';
 import 'ai_page.dart';
+import 'habits_page.dart';
 
 String _hm(int ms) {
   if (ms <= 0) return '';
@@ -200,6 +201,8 @@ class ReviewPageState extends State<ReviewPage> {
     if (cycle == 'week' && sideShareExceeded(answers['alloc'], prefs.sideShareLimit)) {
       status = '已提交。本周副业占比 ${pct(sideShare(asMap(answers['alloc'])) ?? 0)}，超过了设定的上限。';
     }
+    final planMsg = app.planner.syncFromReview(cycle, key, answers);
+    if (planMsg.isNotEmpty) status = '$status　$planMsg';
     setState(() => saveStatus = status);
     if (cycle == 'day') {
       final today = fmtDate(DateTime.now());
@@ -442,7 +445,18 @@ class ReviewPageState extends State<ReviewPage> {
     final summary = buildSummary(app.repo, cycle, key);
     Widget body;
     if (widget.compact) {
-      body = _form();
+      final habits = app.planner.habits();
+      body = Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (habits.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 6, 12, 2),
+              child: HabitChips(habits: habits, day: fmtDate(DateTime.now())),
+            ),
+          Expanded(child: _form()),
+        ],
+      );
     } else if (wide) {
       body = Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,

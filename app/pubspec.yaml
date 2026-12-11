@@ -2,7 +2,7 @@ name: reviewme
 description: "ReviewMe 复盘：日、周、月、年、三年、五年、十年七个周期的复盘，手机与电脑经阿里云 OSS 同步"
 publish_to: 'none'
 
-version: 2.0.0
+version: 2.1.0
 
 environment:
   sdk: ^3.14.0

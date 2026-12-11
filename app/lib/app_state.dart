@@ -24,7 +24,7 @@ import 'services/url_scheme.dart';
 import 'core/plan.dart';
 import 'sync/engine.dart';
 
-const appVersion = '2.0.0';
+const appVersion = '2.1.0';
 
 /// 全局状态：数据库、同步、大模型、联动。数据一变就通知界面刷新。
 class AppState extends ChangeNotifier {
@@ -213,6 +213,8 @@ class AppState extends ChangeNotifier {
       try {
         openLink(LinkReview(parts[1], DateTime.now(), key: key));
       } catch (_) {}
+    } else if (parts.length == 3 && parts[0] == 'plan') {
+      openLink(LinkPlan(parts[1], parseDay(parts[2]) ?? DateTime.now()));
     } else if (parts.length == 2 && parts[0] == 'decision') {
       openLink(LinkDecision(parts[1]));
     }

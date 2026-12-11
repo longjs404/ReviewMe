@@ -2,6 +2,7 @@ import 'model.dart';
 import 'periods.dart';
 import 'repo.dart';
 import 'util.dart';
+import 'valuefmt.dart';
 
 /// 目标的时间跨度（从长到短）。
 const goalHorizons = ['10y', '5y', '3y', 'year', 'month', 'week'];
@@ -470,6 +471,112 @@ class Planner {
       pkey,
     ]).first;
     return (asInt(r['d']), asInt(r['n']));
+  }
+
+  // ───────────────────────── 复盘 → 计划 ─────────────────────────
+
+  /// 提交复盘后，把“明天第一件事”“下周三件事”“下个月的计划调整”“明年的三个目标”放进下一期的计划或目标。
+  /// ID 固定，重新提交只更新还没完成的条目，不会重复。返回说明文字（没加任何东西返回空）。
+  String syncFromReview(String cycle, String key, Map<String, dynamic> answers) {
+    if (repo.prefs.m['review_to_plan'] == false) return '';
+    final (s, e) = rangeOf(cycle, key);
+    var n = 0;
+    void upsertTask(
+      String id,
+      String title,
+      String period,
+      String pkey, {
+      String day = '',
+      bool important = false,
+      String source = '',
+    }) {
+      final row = repo.store.rawRow(ET.task, id);
+      if (row != null && asInt(row['done']) == 1 && asInt(row['deleted']) == 0) return;
+      final fields = <String, Object?>{
+        'title': title,
+        'period': period,
+        'pkey': pkey,
+        'day': day,
+        'important': important,
+        'source': source,
+        'deleted': false,
+      };
+      if (row == null) {
+        repo.store.create(ET.task, {...fields, 'done': false, 'sort': _now.toDouble(), 'created': _now}, id: id);
+      } else {
+        repo.store.update(ET.task, id, fields);
+      }
+      n++;
+    }
+
+    void dropExtra(String prefix, int keep) {
+      for (final r in _q("SELECT id, done FROM tasks WHERE deleted = 0 AND id LIKE ?", ['$prefix%'])) {
+        final idx = int.tryParse(asStr(r['id']).substring(prefix.length)) ?? 0;
+        if (idx >= keep && asInt(r['done']) == 0) repo.store.delete(ET.task, asStr(r['id']));
+      }
+    }
+
+    switch (cycle) {
+      case 'day':
+        final t = asStr(answers['next_first']).trim();
+        final tomorrow = addDays(s, 1);
+        if (t.isNotEmpty) {
+          upsertTask(
+            'rv-day-$key-next',
+            t,
+            'week',
+            weekKey(tomorrow),
+            day: fmtDate(tomorrow),
+            important: true,
+            source: '日复盘',
+          );
+        }
+        if (n > 0) return '已把“明天第一件事”排到明天';
+      case 'week':
+        final items = splitItems(answers['next_top3'], limit: 6);
+        final next = addDays(e, 1);
+        for (var i = 0; i < items.length; i++) {
+          upsertTask('rv-week-$key-$i', items[i], 'week', weekKey(next), important: true, source: '周复盘');
+        }
+        dropExtra('rv-week-$key-', items.length);
+        if (n > 0) return '已把下周最重要的 $n 件事加入下周计划';
+      case 'month':
+        final items = splitItems(answers['next_plan'], limit: 8);
+        final next = addDays(e, 1);
+        for (var i = 0; i < items.length; i++) {
+          upsertTask('rv-month-$key-$i', items[i], 'month', monthKey(next), source: '月复盘');
+        }
+        dropExtra('rv-month-$key-', items.length);
+        if (n > 0) return '已把 $n 项计划调整加入下个月计划';
+      case 'year':
+        final items = splitItems(answers['next_goals'], limit: 6);
+        final ny = e.year + 1;
+        for (var i = 0; i < items.length; i++) {
+          final id = 'rv-year-$key-$i';
+          final row = repo.store.rawRow(ET.goal, id);
+          if (row != null && asStr(row['status']) != 'active') continue;
+          final fields = <String, Object?>{
+            'title': items[i],
+            'horizon': 'year',
+            'start_on': '$ny-01-01',
+            'due_on': '$ny-12-31',
+            'deleted': false,
+          };
+          if (row == null) {
+            repo.store.create(ET.goal, {
+              ...fields,
+              'status': 'active',
+              'sort': _now.toDouble(),
+              'created': _now,
+            }, id: id);
+          } else {
+            repo.store.update(ET.goal, id, fields);
+          }
+          n++;
+        }
+        if (n > 0) return '已把明年的 $n 个目标加入目标页';
+    }
+    return '';
   }
 
   // ───────────────────────── 习惯 ─────────────────────────
