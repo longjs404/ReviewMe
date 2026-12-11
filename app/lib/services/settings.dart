@@ -172,7 +172,6 @@ class LocalSettings {
 
   String get themeMode => get<String>('theme_mode', 'system');
   set themeMode(String v) => set('theme_mode', v);
-
 }
 
 String newRandomToken() {

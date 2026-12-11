@@ -99,13 +99,17 @@ class _QuestionFieldState extends State<QuestionField> {
                 controller: _text,
                 keyboardType: const TextInputType.numberWithOptions(decimal: true),
                 inputFormatters: _numFormat,
-                decoration: InputDecoration(suffixText: q.suffix.isNotEmpty ? q.suffix : (q.type == 'hours' ? '小时' : null)),
+                decoration: InputDecoration(
+                  suffixText: q.suffix.isNotEmpty ? q.suffix : (q.type == 'hours' ? '小时' : null),
+                ),
                 onChanged: (v) => widget.onChanged(double.tryParse(v.trim())),
               ),
             ),
             if (q.help.isNotEmpty) ...[
               const SizedBox(width: 12),
-              Expanded(child: Text(q.help, style: TextStyle(color: mutedColor(context), fontSize: 12))),
+              Expanded(
+                child: Text(q.help, style: TextStyle(color: mutedColor(context), fontSize: 12)),
+              ),
             ],
           ],
         );
@@ -183,7 +187,9 @@ class _QuestionFieldState extends State<QuestionField> {
           ],
         );
       case 'carryover':
-        final items = widget.value is List ? [for (final it in widget.value as List) asMap(it)] : <Map<String, dynamic>>[];
+        final items = widget.value is List
+            ? [for (final it in widget.value as List) asMap(it)]
+            : <Map<String, dynamic>>[];
         if (items.isEmpty) {
           return Text('上一期没有写对应的计划。', style: TextStyle(color: mutedColor(context), fontSize: 13));
         }
@@ -204,7 +210,10 @@ class _QuestionFieldState extends State<QuestionField> {
                   widget.onChanged(next);
                 },
               ),
-            Text('完成 $done/$n', style: TextStyle(fontSize: 12, color: done == n ? okColor(context) : scheme.onSurfaceVariant)),
+            Text(
+              '完成 $done/$n',
+              style: TextStyle(fontSize: 12, color: done == n ? okColor(context) : scheme.onSurfaceVariant),
+            ),
           ],
         );
     }
@@ -214,12 +223,16 @@ class _QuestionFieldState extends State<QuestionField> {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final showHelp = q.help.isNotEmpty && q.type != 'text' && q.type != 'longtext' && q.type != 'hours' && q.type != 'number';
+    final showHelp =
+        q.help.isNotEmpty && q.type != 'text' && q.type != 'longtext' && q.type != 'hours' && q.type != 'number';
     return Container(
       padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: widget.invalid ? scheme.error : scheme.outlineVariant, width: widget.invalid ? 1.5 : 1),
+        border: Border.all(
+          color: widget.invalid ? scheme.error : scheme.outlineVariant,
+          width: widget.invalid ? 1.5 : 1,
+        ),
         color: q.isOutput ? scheme.primaryContainer.withValues(alpha: 0.25) : null,
       ),
       child: Column(
@@ -231,8 +244,15 @@ class _QuestionFieldState extends State<QuestionField> {
                 child: Text.rich(
                   TextSpan(
                     children: [
-                      TextSpan(text: q.label, style: const TextStyle(fontWeight: FontWeight.w600)),
-                      if (q.required || q.isOutput) TextSpan(text: ' *', style: TextStyle(color: scheme.error)),
+                      TextSpan(
+                        text: q.label,
+                        style: const TextStyle(fontWeight: FontWeight.w600),
+                      ),
+                      if (q.required || q.isOutput)
+                        TextSpan(
+                          text: ' *',
+                          style: TextStyle(color: scheme.error),
+                        ),
                     ],
                   ),
                 ),
@@ -306,11 +326,7 @@ class _TagEditorState extends State<TagEditor> {
             onDeleted: () => widget.onChanged([...widget.tags]..remove(t)),
           ),
         for (final t in rest)
-          ActionChip(
-            label: Text('+ $t'),
-            visualDensity: VisualDensity.compact,
-            onPressed: () => _add(t),
-          ),
+          ActionChip(label: Text('+ $t'), visualDensity: VisualDensity.compact, onPressed: () => _add(t)),
         SizedBox(
           width: 120,
           child: TextField(

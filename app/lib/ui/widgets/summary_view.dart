@@ -36,7 +36,9 @@ class SummaryView extends StatelessWidget {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Expanded(child: Text(text, style: t.bodyMedium?.copyWith(color: color, height: 1.4))),
+                Expanded(
+                  child: Text(text, style: t.bodyMedium?.copyWith(color: color, height: 1.4)),
+                ),
                 if (link.isNotEmpty) Icon(Icons.open_in_new, size: 14, color: mutedColor(context)),
               ],
             ),
@@ -53,17 +55,28 @@ class SummaryView extends StatelessWidget {
                 dataRowMaxHeight: 64,
                 columnSpacing: 14,
                 horizontalMargin: 4,
-                columns: [for (final h in headers) DataColumn(label: Text(h, style: const TextStyle(fontWeight: FontWeight.w600)))],
+                columns: [
+                  for (final h in headers)
+                    DataColumn(
+                      label: Text(h, style: const TextStyle(fontWeight: FontWeight.w600)),
+                    ),
+                ],
                 rows: [
                   for (var i = 0; i < rows.length; i++)
                     DataRow(
-                      onSelectChanged: i < links.length && links[i].isNotEmpty ? (_) => openExternal(context, links[i]) : null,
+                      onSelectChanged: i < links.length && links[i].isNotEmpty
+                          ? (_) => openExternal(context, links[i])
+                          : null,
                       cells: [
                         for (var j = 0; j < headers.length; j++)
                           DataCell(
                             ConstrainedBox(
                               constraints: const BoxConstraints(maxWidth: 220),
-                              child: Text(j < rows[i].length ? rows[i][j] : '', maxLines: 3, overflow: TextOverflow.ellipsis),
+                              child: Text(
+                                j < rows[i].length ? rows[i][j] : '',
+                                maxLines: 3,
+                                overflow: TextOverflow.ellipsis,
+                              ),
                             ),
                           ),
                       ],

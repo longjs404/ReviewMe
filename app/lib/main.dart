@@ -1,122 +1,134 @@
+import 'dart:io';
+
 import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
+import 'package:rn_sync/rn_sync.dart';
 
-void main() {
-  runApp(const MyApp());
+import 'app_state.dart';
+import 'core/docx.dart';
+import 'core/excel_mirror.dart';
+import 'core/periods.dart';
+import 'core/report.dart';
+import 'ui/settings/more_settings.dart';
+import 'ui/shell.dart';
+import 'ui/theme.dart';
+
+Future<void> main(List<String> args) async {
+  WidgetsFlutterBinding.ensureInitialized();
+  final smoke = args.where((a) => a.startsWith('--smoke-test=')).firstOrNull;
+  if (smoke != null) {
+    await _smokeTest(smoke.substring('--smoke-test='.length));
+    return;
+  }
+  try {
+    final state = await AppState.create();
+    // Windows：系统通过 reviewme:// 链接启动时，链接在命令行参数里。
+    final link = args.where((a) => a.toLowerCase().startsWith('reviewme:')).firstOrNull;
+    if (link != null) state.openLinkText(link);
+    runApp(ChangeNotifierProvider<AppState>.value(value: state, child: const ReviewMeApp()));
+    await state.startBackground();
+  } catch (e, st) {
+    runApp(StartupError('$e\n\n$st'));
+  }
 }
 
-class MyApp extends StatelessWidget {
-  const MyApp({super.key});
+class ReviewMeApp extends StatefulWidget {
+  const ReviewMeApp({super.key});
 
-  // This widget is the root of your application.
+  @override
+  State<ReviewMeApp> createState() => _ReviewMeAppState();
+}
+
+class _ReviewMeAppState extends State<ReviewMeApp> with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    final app = Provider.of<AppState>(context, listen: false);
+    if (state == AppLifecycleState.resumed) {
+      app.onResume();
+    } else if (state == AppLifecycleState.paused || state == AppLifecycleState.hidden) {
+      app.lock.onBackground();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
+    final mode = context.select<AppState, String>((s) => s.settings.themeMode);
     return MaterialApp(
-      title: 'Flutter Demo',
-      theme: ThemeData(
-        // This is the theme of your application.
-        //
-        // TRY THIS: Try running your application with "flutter run". You'll see
-        // the application has a purple toolbar. Then, without quitting the app,
-        // try changing the seedColor in the colorScheme below to Colors.green
-        // and then invoke "hot reload" (save your changes or press the "hot
-        // reload" button in a Flutter-supported IDE, or press "r" if you used
-        // the command line to start the app).
-        //
-        // Notice that the counter didn't reset back to zero; the application
-        // state is not lost during the reload. To reset the state, use hot
-        // restart instead.
-        //
-        // This works for code too, not just values: Most code changes can be
-        // tested with just a hot reload.
-        colorScheme: .fromSeed(seedColor: Colors.deepPurple),
-      ),
-      home: const MyHomePage(title: 'Flutter Demo Home Page'),
-    );
-  }
-}
-
-class MyHomePage extends StatefulWidget {
-  const MyHomePage({super.key, required this.title});
-
-  // This widget is the home page of your application. It is stateful, meaning
-  // that it has a State object (defined below) that contains fields that affect
-  // how it looks.
-
-  // This class is the configuration for the state. It holds the values (in this
-  // case the title) provided by the parent (in this case the App widget) and
-  // used by the build method of the State. Fields in a Widget subclass are
-  // always marked "final".
-
-  final String title;
-
-  @override
-  State<MyHomePage> createState() => _MyHomePageState();
-}
-
-class _MyHomePageState extends State<MyHomePage> {
-  int _counter = 0;
-
-  void _incrementCounter() {
-    setState(() {
-      // This call to setState tells the Flutter framework that something has
-      // changed in this State, which causes it to rerun the build method below
-      // so that the display can reflect the updated values. If we changed
-      // _counter without calling setState(), then the build method would not be
-      // called again, and so nothing would appear to happen.
-      _counter++;
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    // This method is rerun every time setState is called, for instance as done
-    // by the _incrementCounter method above.
-    //
-    // The Flutter framework has been optimized to make rerunning build methods
-    // fast, so that you can just rebuild anything that needs updating rather
-    // than having to individually change instances of widgets.
-    return Scaffold(
-      appBar: AppBar(
-        // TRY THIS: Try changing the color here to a specific color (to
-        // Colors.amber, perhaps?) and trigger a hot reload to see the AppBar
-        // change color while the other colors stay the same.
-        backgroundColor: Theme.of(context).colorScheme.inversePrimary,
-        // Here we take the value from the MyHomePage object that was created by
-        // the App.build method, and use it to set our appbar title.
-        title: Text(widget.title),
-      ),
-      body: Center(
-        // Center is a layout widget. It takes a single child and positions it
-        // in the middle of the parent.
-        child: Column(
-          // Column is also a layout widget. It takes a list of children and
-          // arranges them vertically. By default, it sizes itself to fit its
-          // children horizontally, and tries to be as tall as its parent.
-          //
-          // Column has various properties to control how it sizes itself and
-          // how it positions its children. Here we use mainAxisAlignment to
-          // center the children vertically; the main axis here is the vertical
-          // axis because Columns are vertical (the cross axis would be
-          // horizontal).
-          //
-          // TRY THIS: Invoke "debug painting" (choose the "Toggle Debug Paint"
-          // action in the IDE, or press "p" in the console), to see the
-          // wireframe for each widget.
-          mainAxisAlignment: .center,
+      title: 'ReviewMe 复盘',
+      debugShowCheckedModeBanner: false,
+      theme: buildTheme(Brightness.light),
+      darkTheme: buildTheme(Brightness.dark),
+      themeMode: switch (mode) {
+        'light' => ThemeMode.light,
+        'dark' => ThemeMode.dark,
+        _ => ThemeMode.system,
+      },
+      locale: const Locale('zh', 'CN'),
+      supportedLocales: const [Locale('zh', 'CN'), Locale('en', 'US')],
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
+      home: const AppShell(),
+      // 应用锁：盖在所有页面和对话框上面
+      builder: (context, child) => Consumer<AppState>(
+        builder: (context, app, _) => Stack(
           children: [
-            const Text('You have pushed the button this many times:'),
-            Text(
-              '$_counter',
-              style: Theme.of(context).textTheme.headlineMedium,
-            ),
+            ?child,
+            if (app.lock.locked) Overlay(initialEntries: [OverlayEntry(builder: (_) => const LockScreen())]),
           ],
         ),
       ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: _incrementCounter,
-        tooltip: 'Increment',
-        child: const Icon(Icons.add),
-      ),
     );
   }
+}
+
+class StartupError extends StatelessWidget {
+  const StartupError(this.message, {super.key});
+
+  final String message;
+
+  @override
+  Widget build(BuildContext context) => MaterialApp(
+    home: Scaffold(
+      appBar: AppBar(title: const Text('ReviewMe 启动失败')),
+      body: SingleChildScrollView(padding: const EdgeInsets.all(16), child: SelectableText(message)),
+    ),
+  );
+}
+
+/// 打包后的冒烟测试（CI 用）：数据库、密钥存储、加密、Word 和 Excel 导出都能用就写 ok。
+Future<void> _smokeTest(String outPath) async {
+  final lines = <String>[];
+  try {
+    final state = await AppState.create();
+    final key = keyFor('day', DateTime(2000, 1, 3), state.repo.prefs.anchors);
+    final t = state.repo.activeTemplate('day');
+    final id = state.repo.saveEntry('day', key, {'main_task': 'smoke test'}, const [], t.id);
+    lines.add('entry=${state.repo.entryById(id)?.answers['main_task']}');
+    state.repo.deleteEntry(id);
+    lines.add('templates=${cycles.map((c) => state.repo.activeTemplate(c).questions.length).join(',')}');
+    await state.secrets.write('smoke.key', 'v1');
+    lines.add('secret=${await state.secrets.read('smoke.key')}');
+    await state.secrets.write('smoke.key', null);
+    final c = await SyncCipher.fromPassphrase('smoke-pass');
+    lines.add('cipher=${c.encrypted}');
+    lines.add('docx=${buildDocx(buildYearReport(state.repo, 2000)).length > 1000}');
+    lines.add('xlsx=${buildExcelMirror(state.repo).length > 1000}');
+    lines.add('data=${state.paths.dataDir}');
+    lines.add('ok');
+  } catch (e, st) {
+    lines.add('error=$e\n$st');
+  }
+  File(outPath).writeAsStringSync(lines.join('\n'));
+  exit(0);
 }

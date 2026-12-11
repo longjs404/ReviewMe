@@ -94,7 +94,9 @@ class _DecisionTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = d.reviewed ? (d.result! >= 0.99 ? okColor(context) : (d.result! > 0 ? null : warnColor(context))) : null;
+    final color = d.reviewed
+        ? (d.result! >= 0.99 ? okColor(context) : (d.result! > 0 ? null : warnColor(context)))
+        : null;
     return Card(
       child: ListTile(
         title: Text(d.title),
@@ -195,7 +197,10 @@ class _DecisionFormState extends State<_DecisionForm> {
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
       shrinkWrap: true,
       children: [
-        TextField(controller: title, decoration: const InputDecoration(labelText: '决定（一句话）')),
+        TextField(
+          controller: title,
+          decoration: const InputDecoration(labelText: '决定（一句话）'),
+        ),
         const SizedBox(height: 10),
         Row(
           children: [
@@ -205,11 +210,26 @@ class _DecisionFormState extends State<_DecisionForm> {
           ],
         ),
         const SizedBox(height: 10),
-        TextField(controller: context_, minLines: 2, maxLines: 6, decoration: const InputDecoration(labelText: '背景')),
+        TextField(
+          controller: context_,
+          minLines: 2,
+          maxLines: 6,
+          decoration: const InputDecoration(labelText: '背景'),
+        ),
         const SizedBox(height: 10),
-        TextField(controller: reasoning, minLines: 2, maxLines: 6, decoration: const InputDecoration(labelText: '理由')),
+        TextField(
+          controller: reasoning,
+          minLines: 2,
+          maxLines: 6,
+          decoration: const InputDecoration(labelText: '理由'),
+        ),
         const SizedBox(height: 10),
-        TextField(controller: expected, minLines: 2, maxLines: 6, decoration: const InputDecoration(labelText: '预期结果')),
+        TextField(
+          controller: expected,
+          minLines: 2,
+          maxLines: 6,
+          decoration: const InputDecoration(labelText: '预期结果'),
+        ),
         const SizedBox(height: 10),
         Row(
           children: [
@@ -223,11 +243,21 @@ class _DecisionFormState extends State<_DecisionForm> {
               ),
             ),
             const SizedBox(width: 10),
-            Expanded(child: TextField(controller: tags, decoration: const InputDecoration(labelText: '标签'))),
+            Expanded(
+              child: TextField(
+                controller: tags,
+                decoration: const InputDecoration(labelText: '标签'),
+              ),
+            ),
           ],
         ),
         const SectionTitle('回看'),
-        TextField(controller: outcome, minLines: 2, maxLines: 6, decoration: const InputDecoration(labelText: '实际结果')),
+        TextField(
+          controller: outcome,
+          minLines: 2,
+          maxLines: 6,
+          decoration: const InputDecoration(labelText: '实际结果'),
+        ),
         const SizedBox(height: 8),
         Wrap(
           spacing: 6,

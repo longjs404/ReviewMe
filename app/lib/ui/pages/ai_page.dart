@@ -8,13 +8,12 @@ import '../../core/util.dart';
 import '../common.dart';
 
 /// AI 分析：左边是将要发送的全部内容（可以删掉不想发的部分），右边是结果。
-Future<void> openAiAnalysis(BuildContext context, String cycle, String key, {bool report = false}) =>
-    showPanel<void>(
-      context,
-      title: report ? 'AI 起草年度报告' : 'AI 分析 · ${cycleNames[cycle]} ${periodLabel(cycle, key)}',
-      maxWidth: 1100,
-      builder: (c) => AiAnalysisPanel(cycle: cycle, pkey: key, report: report),
-    );
+Future<void> openAiAnalysis(BuildContext context, String cycle, String key, {bool report = false}) => showPanel<void>(
+  context,
+  title: report ? 'AI 起草年度报告' : 'AI 分析 · ${cycleNames[cycle]} ${periodLabel(cycle, key)}',
+  maxWidth: 1100,
+  builder: (c) => AiAnalysisPanel(cycle: cycle, pkey: key, report: report),
+);
 
 class AiAnalysisPanel extends StatefulWidget {
   const AiAnalysisPanel({super.key, required this.cycle, required this.pkey, this.report = false});
@@ -106,7 +105,11 @@ class _AiAnalysisPanelState extends State<AiAnalysisPanel> {
           children: [
             const Expanded(child: Text('将要发送的内容（可以直接删改）')),
             if (widget.cycle == 'year')
-              FilterChip(label: const Text('起草年度报告'), selected: _report, onSelected: (v) => setState(() => _report = v)),
+              FilterChip(
+                label: const Text('起草年度报告'),
+                selected: _report,
+                onSelected: (v) => setState(() => _report = v),
+              ),
           ],
         ),
         const SizedBox(height: 6),
@@ -215,7 +218,9 @@ class AiNotesPage extends StatelessWidget {
                   return Card(
                     child: ExpansionTile(
                       title: Text(n.periodLabel.isEmpty ? n.scope : n.periodLabel),
-                      subtitle: Text('${fmtDateTime(fromMs(n.created))}　${n.provider}${n.model.isEmpty ? '' : ' · ${n.model}'}'),
+                      subtitle: Text(
+                        '${fmtDateTime(fromMs(n.created))}　${n.provider}${n.model.isEmpty ? '' : ' · ${n.model}'}',
+                      ),
                       childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
                       children: [
                         Align(alignment: Alignment.centerLeft, child: SelectableText(n.content)),

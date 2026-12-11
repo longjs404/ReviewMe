@@ -22,7 +22,15 @@ const _intro = [
 ];
 
 class _QCol {
-  _QCol(this.header, this.q, this.sub, {this.width = 22, this.numeric = false, this.wrap = false, this.percent = false});
+  _QCol(
+    this.header,
+    this.q,
+    this.sub, {
+    this.width = 22,
+    this.numeric = false,
+    this.wrap = false,
+    this.percent = false,
+  });
 
   final String header;
   final Question q;
@@ -37,7 +45,10 @@ List<_QCol> _questionColumns(Repo repo, String cycle, List<Entry> entries) {
   final active = repo.activeTemplate(cycle);
   final ordered = <Question>[];
   final seen = <String>{};
-  final tplIds = <String>[active.id, ...{for (final e in entries) e.templateId}.where((id) => id != active.id)];
+  final tplIds = <String>[
+    active.id,
+    ...{for (final e in entries) e.templateId}.where((id) => id != active.id),
+  ];
   for (final id in tplIds) {
     final t = id == active.id ? active : repo.template(id);
     for (final q in t?.questions ?? const <Question>[]) {
@@ -85,7 +96,14 @@ String _ts(int ms) => ms <= 0 ? '' : fmtDateTime(fromMs(ms));
 
 Uint8List buildExcelMirror(Repo repo) {
   final sheets = <XlsxSheet>[
-    XlsxSheet('说明', const [XlsxColumn('', width: 100)], [for (final l in _intro) [l]], plain: true),
+    XlsxSheet(
+      '说明',
+      const [XlsxColumn('', width: 100)],
+      [
+        for (final l in _intro) [l],
+      ],
+      plain: true,
+    ),
   ];
   final mapping = <List<Object?>>[];
   const base = [
@@ -117,10 +135,12 @@ Uint8List buildExcelMirror(Repo repo) {
     }
     final name = cycleNames[cycle]!;
     sheets.add(
-      XlsxSheet(name, [
-        ...base,
-        for (final c in qcols) XlsxColumn(c.header, width: c.width, wrap: c.wrap, percent: c.percent),
-      ], rows, freeze: 'C2'),
+      XlsxSheet(
+        name,
+        [...base, for (final c in qcols) XlsxColumn(c.header, width: c.width, wrap: c.wrap, percent: c.percent)],
+        rows,
+        freeze: 'C2',
+      ),
     );
     for (var i = 0; i < qcols.length; i++) {
       mapping.add([name, base.length + i + 1, qcols[i].q.id, qcols[i].sub, qcols[i].q.type, qcols[i].header]);
@@ -188,7 +208,8 @@ Uint8List buildExcelMirror(Repo repo) {
         XlsxColumn('观察', width: 60, wrap: true),
       ],
       [
-        for (final o in repo.observations().reversed) [o.observedOn, o.signalName, o.direction, o.strength, o.observation],
+        for (final o in repo.observations().reversed)
+          [o.observedOn, o.signalName, o.direction, o.strength, o.observation],
       ],
       freeze: 'C2',
     ),
@@ -205,7 +226,8 @@ Uint8List buildExcelMirror(Repo repo) {
         XlsxColumn('内容', width: 80, wrap: true),
       ],
       [
-        for (final n in repo.aiNotes().reversed) [_ts(n.created), n.scope, n.periodLabel, n.provider, n.model, n.content],
+        for (final n in repo.aiNotes().reversed)
+          [_ts(n.created), n.scope, n.periodLabel, n.provider, n.model, n.content],
       ],
       freeze: 'C2',
     ),

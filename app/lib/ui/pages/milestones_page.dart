@@ -69,12 +69,19 @@ class MilestonesPage extends StatelessWidget {
           children: [
             Row(
               children: [
-                counter('海外正式工作', ovValue(), ovSub(), progress: ov == null || ov.notStartedAt(today) ? null : ov.months / ov.target),
+                counter(
+                  '海外正式工作',
+                  ovValue(),
+                  ovSub(),
+                  progress: ov == null || ov.notStartedAt(today) ? null : ov.months / ov.target,
+                ),
                 const SizedBox(width: 8),
                 counter(
                   '长聘目标倒计时',
                   tenureDays == null ? '未设置' : (tenureDays >= 0 ? '$tenureDays 天' : '已过 ${-tenureDays} 天'),
-                  tenure == null ? '在 设置 › 常规 里填写' : '目标日期 ${prefs.tenureTarget}（约 ${(tenureDays! / 365.25).toStringAsFixed(1)} 年）',
+                  tenure == null
+                      ? '在 设置 › 常规 里填写'
+                      : '目标日期 ${prefs.tenureTarget}（约 ${(tenureDays! / 365.25).toStringAsFixed(1)} 年）',
                 ),
               ],
             ),
@@ -107,15 +114,12 @@ class _MilestoneTile extends StatelessWidget {
     final app = appOf(context, listen: false);
     return Card(
       child: ListTile(
-        leading: Icon(
-          switch (m.status) {
-            '已完成' => Icons.check_circle,
-            '已放弃' => Icons.cancel_outlined,
-            '进行中' => Icons.timelapse,
-            _ => Icons.flag_outlined,
-          },
-          color: m.status == '已完成' ? okColor(context) : (overdue ? warnColor(context) : null),
-        ),
+        leading: Icon(switch (m.status) {
+          '已完成' => Icons.check_circle,
+          '已放弃' => Icons.cancel_outlined,
+          '进行中' => Icons.timelapse,
+          _ => Icons.flag_outlined,
+        }, color: m.status == '已完成' ? okColor(context) : (overdue ? warnColor(context) : null)),
         title: Text(m.title, style: TextStyle(decoration: m.status == '已放弃' ? TextDecoration.lineThrough : null)),
         subtitle: Text(
           [
@@ -143,11 +147,8 @@ class _MilestoneTile extends StatelessWidget {
   }
 }
 
-Future<void> editMilestone(BuildContext context, Milestone m) => showPanel<void>(
-  context,
-  title: m.id.isEmpty ? '添加里程碑' : '里程碑',
-  builder: (c) => _MilestoneForm(m),
-);
+Future<void> editMilestone(BuildContext context, Milestone m) =>
+    showPanel<void>(context, title: m.id.isEmpty ? '添加里程碑' : '里程碑', builder: (c) => _MilestoneForm(m));
 
 class _MilestoneForm extends StatefulWidget {
   const _MilestoneForm(this.m);
@@ -181,12 +182,18 @@ class _MilestoneFormState extends State<_MilestoneForm> {
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
       shrinkWrap: true,
       children: [
-        TextField(controller: title, decoration: const InputDecoration(labelText: '标题')),
+        TextField(
+          controller: title,
+          decoration: const InputDecoration(labelText: '标题'),
+        ),
         const SizedBox(height: 10),
         Row(
           children: [
             Expanded(
-              child: TextField(controller: category, decoration: const InputDecoration(labelText: '类别（科研、求职、阶段、决策…）')),
+              child: TextField(
+                controller: category,
+                decoration: const InputDecoration(labelText: '类别（科研、求职、阶段、决策…）'),
+              ),
             ),
             const SizedBox(width: 10),
             Expanded(
@@ -234,7 +241,12 @@ class _MilestoneFormState extends State<_MilestoneForm> {
             ),
           ),
         const SizedBox(height: 10),
-        TextField(controller: notes, minLines: 2, maxLines: 6, decoration: const InputDecoration(labelText: '备注')),
+        TextField(
+          controller: notes,
+          minLines: 2,
+          maxLines: 6,
+          decoration: const InputDecoration(labelText: '备注'),
+        ),
         const SizedBox(height: 16),
         Row(
           children: [

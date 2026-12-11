@@ -71,13 +71,22 @@ List<PlannedReminder> planReminders(Repo repo, ReminderSettings s, DateTime now,
     final d = addDays(today, i);
     add('day', d, s.daily, (22, 30), '今天的日复盘还没写', '一行记录就够：明天最重要的一件事是什么？');
     if (d.weekday == s.weeklyDay) add('week', d, s.weeklyTime, (17, 0), '该写周复盘了', '本周的时间分配、资产和下周三件事');
-    if (d.day == daysInMonth(d.year, d.month)) add('month', d, s.monthlyTime, (20, 0), '今天是月末，写月复盘', '对照时间表看偏差，定下个月的计划调整');
+    if (d.day == daysInMonth(d.year, d.month)) {
+      add('month', d, s.monthlyTime, (20, 0), '今天是月末，写月复盘', '对照时间表看偏差，定下个月的计划调整');
+    }
     if (d.month == 12 && d.day >= 28) {
       final extra = [
         for (final c in const ['3y', '5y', '10y'])
           if (isBlockEndYear(c, d.year, anchors) && !submitted(c, keyFor(c, d, anchors))) cycleNames[c]!,
       ];
-      add('year', d, s.yearlyTime, (20, 0), '年底了，写年复盘', extra.isEmpty ? '成绩单、最大的错误、明年的三个目标' : '今年也是${extra.join('、')}的最后一年');
+      add(
+        'year',
+        d,
+        s.yearlyTime,
+        (20, 0),
+        '年底了，写年复盘',
+        extra.isEmpty ? '成绩单、最大的错误、明年的三个目标' : '今年也是${extra.join('、')}的最后一年',
+      );
     }
   }
   if (s.decisions) {

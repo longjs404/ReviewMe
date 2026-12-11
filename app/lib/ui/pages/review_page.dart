@@ -111,7 +111,11 @@ class ReviewPageState extends State<ReviewPage> {
       if (q.type != 'carryover' || !isEmptyValue(values[q.id])) continue;
       prev ??= repo.entry(c, shiftKey(c, k, -1));
       final src = prev?.answers[q.sourceQid];
-      if (src != null) values[q.id] = [for (final it in splitItems(src)) {'item': it, 'done': false}];
+      if (src != null) {
+        values[q.id] = [
+          for (final it in splitItems(src)) {'item': it, 'done': false},
+        ];
+      }
     }
     invalid = {};
     dirty = false;
@@ -228,7 +232,10 @@ class ReviewPageState extends State<ReviewPage> {
         : (entry != null ? ('已提交 ${_hm(entry!.updated)}', okColor(context)) : ('未填写', scheme.outline));
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-      decoration: BoxDecoration(border: Border.all(color: color), borderRadius: BorderRadius.circular(12)),
+      decoration: BoxDecoration(
+        border: Border.all(color: color),
+        borderRadius: BorderRadius.circular(12),
+      ),
       child: Text(text, style: TextStyle(color: color, fontSize: 12)),
     );
   }
@@ -348,7 +355,9 @@ class ReviewPageState extends State<ReviewPage> {
     final wide = isWide(context);
     return Container(
       padding: const EdgeInsets.fromLTRB(12, 6, 12, 8),
-      decoration: BoxDecoration(border: Border(top: BorderSide(color: Theme.of(context).dividerColor))),
+      decoration: BoxDecoration(
+        border: Border(top: BorderSide(color: Theme.of(context).dividerColor)),
+      ),
       child: Row(
         children: [
           Expanded(
@@ -356,7 +365,10 @@ class ReviewPageState extends State<ReviewPage> {
               saveStatus,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: 12, color: saveStatus.startsWith('还有') ? warnColor(context) : mutedColor(context)),
+              style: TextStyle(
+                fontSize: 12,
+                color: saveStatus.startsWith('还有') ? warnColor(context) : mutedColor(context),
+              ),
             ),
           ),
           if (!widget.compact)
@@ -382,7 +394,8 @@ class ReviewPageState extends State<ReviewPage> {
     const SingleActivator(LogicalKeyboardKey.arrowLeft, alt: true): () => step(-1),
     const SingleActivator(LogicalKeyboardKey.arrowRight, alt: true): () => step(1),
     for (var i = 0; i < cycles.length; i++)
-      SingleActivator(LogicalKeyboardKey(LogicalKeyboardKey.digit1.keyId + i), control: true): () => switchCycle(cycles[i]),
+      SingleActivator(LogicalKeyboardKey(LogicalKeyboardKey.digit1.keyId + i), control: true): () =>
+          switchCycle(cycles[i]),
   };
 
   @override
@@ -405,7 +418,9 @@ class ReviewPageState extends State<ReviewPage> {
           if (!widget.compact)
             Row(
               children: [
-                Expanded(child: Align(alignment: Alignment.centerLeft, child: _cycleBar())),
+                Expanded(
+                  child: Align(alignment: Alignment.centerLeft, child: _cycleBar()),
+                ),
                 const SizedBox(width: 8),
                 _statusChip(),
               ],
@@ -454,7 +469,12 @@ class ReviewPageState extends State<ReviewPage> {
         length: 2,
         child: Column(
           children: [
-            const TabBar(tabs: [Tab(text: '填写', height: 36), Tab(text: '汇总', height: 36)]),
+            const TabBar(
+              tabs: [
+                Tab(text: '填写', height: 36),
+                Tab(text: '汇总', height: 36),
+              ],
+            ),
             Expanded(child: TabBarView(children: [_form(), SummaryView(summary)])),
           ],
         ),

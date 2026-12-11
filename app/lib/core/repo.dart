@@ -224,10 +224,11 @@ class Repo {
   /// 期间键 → submitted / draft。用于日历着色。
   Map<String, String> periodStatus(String cycle, String start, String end) {
     final out = <String, String>{};
-    for (final r in _q(
-      'SELECT pkey FROM entries WHERE cycle = ? AND deleted = 0 AND "end" >= ? AND start <= ?',
-      [cycle, start, end],
-    )) {
+    for (final r in _q('SELECT pkey FROM entries WHERE cycle = ? AND deleted = 0 AND "end" >= ? AND start <= ?', [
+      cycle,
+      start,
+      end,
+    ])) {
       out[asStr(r['pkey'])] = 'submitted';
     }
     for (final r in _q('SELECT pkey FROM drafts WHERE cycle = ? AND deleted = 0', [cycle])) {
@@ -446,9 +447,10 @@ class Repo {
   });
 
   List<AiNote> aiNotes({String? periodLabel}) => [
-    for (final r in periodLabel == null
-        ? _q('SELECT * FROM ai_notes WHERE deleted = 0 ORDER BY created DESC')
-        : _q('SELECT * FROM ai_notes WHERE deleted = 0 AND period_label = ? ORDER BY created DESC', [periodLabel]))
+    for (final r
+        in periodLabel == null
+            ? _q('SELECT * FROM ai_notes WHERE deleted = 0 ORDER BY created DESC')
+            : _q('SELECT * FROM ai_notes WHERE deleted = 0 AND period_label = ? ORDER BY created DESC', [periodLabel]))
       AiNote.fromRow(r),
   ];
 
@@ -489,10 +491,10 @@ class Repo {
   ];
 
   List<PeriodNote> dayNotesBetween(String start, String end) => [
-    for (final r in _q("SELECT * FROM notes WHERE deleted = 0 AND cycle = 'day' AND pkey >= ? AND pkey <= ? ORDER BY pkey, created", [
-      start,
-      end,
-    ]))
+    for (final r in _q(
+      "SELECT * FROM notes WHERE deleted = 0 AND cycle = 'day' AND pkey >= ? AND pkey <= ? ORDER BY pkey, created",
+      [start, end],
+    ))
       PeriodNote.fromRow(r),
   ];
 
@@ -505,7 +507,8 @@ class Repo {
       InboxItem.fromRow(r),
   ];
 
-  int get inboxCount => asInt(_q("SELECT COUNT(*) AS n FROM inbox WHERE deleted = 0 AND status = 'pending'").first['n']);
+  int get inboxCount =>
+      asInt(_q("SELECT COUNT(*) AS n FROM inbox WHERE deleted = 0 AND status = 'pending'").first['n']);
 
   String addInbox({
     required String id,

@@ -41,7 +41,11 @@ class _CalendarPageState extends State<CalendarPage> {
       child: Column(
         children: [
           Text(value, style: Theme.of(context).textTheme.titleLarge),
-          Text(label, style: TextStyle(fontSize: 12, color: mutedColor(context)), textAlign: TextAlign.center),
+          Text(
+            label,
+            style: TextStyle(fontSize: 12, color: mutedColor(context)),
+            textAlign: TextAlign.center,
+          ),
         ],
       ),
     );
@@ -94,7 +98,9 @@ class _CalendarPageState extends State<CalendarPage> {
             children: [
               for (final w in const ['一', '二', '三', '四', '五', '六', '日'])
                 Expanded(
-                  child: Center(child: Text(w, style: TextStyle(color: mutedColor(context), fontSize: 12))),
+                  child: Center(
+                    child: Text(w, style: TextStyle(color: mutedColor(context), fontSize: 12)),
+                  ),
                 ),
               const SizedBox(width: 36),
             ],
@@ -162,10 +168,13 @@ class _CalendarPageState extends State<CalendarPage> {
                     final wk0 = keyFor('week', wk.first.date);
                     final st = weekStatus[wk0];
                     return IconButton(
-                      tooltip: '${periodShortLabel('week', wk0)}周复盘：${st == 'submitted' ? '已提交' : (st == 'draft' ? '草稿' : '未填写')}',
+                      tooltip:
+                          '${periodShortLabel('week', wk0)}周复盘：${st == 'submitted' ? '已提交' : (st == 'draft' ? '草稿' : '未填写')}',
                       onPressed: () => app.openLink(LinkReview('week', wk.first.date)),
                       icon: Icon(
-                        st == 'submitted' ? Icons.check_circle : (st == 'draft' ? Icons.edit_note : Icons.radio_button_unchecked),
+                        st == 'submitted'
+                            ? Icons.check_circle
+                            : (st == 'draft' ? Icons.edit_note : Icons.radio_button_unchecked),
                         size: 18,
                         color: st == 'submitted' ? okColor(context) : mutedColor(context),
                       ),

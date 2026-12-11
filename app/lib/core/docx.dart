@@ -158,7 +158,7 @@ String _core(String title, DateTime now) =>
     '<dcterms:created xsi:type="dcterms:W3CDTF">${now.toUtc().toIso8601String().split('.').first}Z</dcterms:created>'
     '</cp:coreProperties>';
 
-Uint8List buildDocx(List<DocBlock> blocks, {String title = 'ResearchNote', DateTime? now}) {
+Uint8List buildDocx(List<DocBlock> blocks, {String title = 'ReviewMe', DateTime? now}) {
   final body = blocks.map(_block).join();
   final doc =
       '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'

@@ -56,39 +56,57 @@ CREATE TABLE meta(key TEXT PRIMARY KEY, value TEXT);
   final repo = newRepo('tmp');
   final dayQs = repo.activeTemplate('day').questions.map((q) => q.m).toList();
   db.execute("INSERT INTO templates VALUES(1, 'day', 1, ?, '默认模板', '2026-09-01T10:00:00')", [jsonEncode(dayQs)]);
-  final custom = [...dayQs, {'id': 'gratitude', 'label': '今天感谢谁', 'type': 'text'}];
+  final custom = [
+    ...dayQs,
+    {'id': 'gratitude', 'label': '今天感谢谁', 'type': 'text'},
+  ];
   db.execute("INSERT INTO templates VALUES(2, 'day', 2, ?, '加了一题', '2026-10-01T10:00:00')", [jsonEncode(custom)]);
   final weekQs = repo.activeTemplate('week').questions.map((q) => q.m).toList();
   db.execute("INSERT INTO templates VALUES(3, 'week', 1, ?, '默认模板', '2026-09-01T10:00:00')", [jsonEncode(weekQs)]);
-  db.execute("INSERT INTO entries VALUES(1, 'day', '2026-10-05', '2026-10-05', '2026-10-05', 2, '2026-10-05T22:31:00', '2026-10-05T22:40:00')");
+  db.execute(
+    "INSERT INTO entries VALUES(1, 'day', '2026-10-05', '2026-10-05', '2026-10-05', 2, '2026-10-05T22:31:00', '2026-10-05T22:40:00')",
+  );
   for (final (q, v) in [
     ('main_done', '完成'),
     ('focus_hours', 5.5),
     ('mood', 7),
     ('next_first', '写方法部分'),
     ('gratitude', '导师'),
-    ('prev_first', [
-      {'item': '跑模型', 'done': true},
-    ]),
+    (
+      'prev_first',
+      [
+        {'item': '跑模型', 'done': true},
+      ],
+    ),
   ]) {
     db.execute('INSERT INTO answers VALUES(1, ?, ?)', [q, jsonEncode(v)]);
   }
   db.execute("INSERT INTO entry_tags VALUES(1, 'MLP')");
-  db.execute("INSERT INTO entries VALUES(2, 'week', '2026-W41', '2026-10-05', '2026-10-11', 3, '2026-10-09T17:00:00', '2026-10-09T17:10:00')");
+  db.execute(
+    "INSERT INTO entries VALUES(2, 'week', '2026-W41', '2026-10-05', '2026-10-11', 3, '2026-10-09T17:00:00', '2026-10-09T17:10:00')",
+  );
   db.execute("INSERT INTO answers VALUES(2, 'alloc', ?)", [
     jsonEncode({'主线科研': 30, '学新能力': 5, '建立联系': 2, '副业积累': 6, '休息': 7}),
   ]);
   db.execute("INSERT INTO answers VALUES(2, 'next_top3', ?)", [jsonEncode('1. 投稿\n2. 改图\n3. 发邮件')]);
   db.execute("INSERT INTO drafts VALUES('day', '2026-10-06', ?, '2026-10-06T21:00:00')", [
-    jsonEncode({'answers': {'main_task': '草稿内容'}, 'tags': ['草稿'], 'template_id': 2}),
+    jsonEncode({
+      'answers': {'main_task': '草稿内容'},
+      'tags': ['草稿'],
+      'template_id': 2,
+    }),
   ]);
   db.execute(
     "INSERT INTO decisions VALUES(1, '2026-09-10', '先投 Nature', '背景', '理由', '预期', 70, '2026-11-10', '被拒', 0, '2026-11-12', '', '2026-09-10T10:00:00', '2026-11-12T10:00:00')",
   );
-  db.execute("INSERT INTO milestones VALUES(1, 'MLP 稿件投出 Nature', '科研', '2026-12-31', '进行中', '改过的', '', '2026-09-01T10:00:00', '')");
+  db.execute(
+    "INSERT INTO milestones VALUES(1, 'MLP 稿件投出 Nature', '科研', '2026-12-31', '进行中', '改过的', '', '2026-09-01T10:00:00', '')",
+  );
   db.execute("INSERT INTO signals VALUES(1, '高校长聘规则', '说明', '调整', 0)");
   db.execute("INSERT INTO signal_obs VALUES(1, 1, '2026-10-01', '某校取消长聘', '利空', 2, '2026-10-01T09:00:00')");
-  db.execute("INSERT INTO ai_notes VALUES(1, '2026-10-12T10:00:00', 'week', '2026年第41周', 'DeepSeek', 'deepseek-chat', '分析内容')");
+  db.execute(
+    "INSERT INTO ai_notes VALUES(1, '2026-10-12T10:00:00', 'week', '2026年第41周', 'DeepSeek', 'deepseek-chat', '分析内容')",
+  );
   db.close();
   return path;
 }
@@ -118,7 +136,13 @@ void main() {
     expect(t.outputs.map((q) => q.id), ['next_first']);
     repo.saveDraft('day', '2026-12-10', {'main_task': '写论文'}, ['MLP'], t.id);
     expect(repo.periodStatus('day', '2026-12-01', '2026-12-31'), {'2026-12-10': 'draft'});
-    repo.saveEntry('day', '2026-12-10', {'focus_hours': 6, 'mood': 3, 'next_first': '改图', 'main_task': ' '}, ['MLP'], t.id);
+    repo.saveEntry(
+      'day',
+      '2026-12-10',
+      {'focus_hours': 6, 'mood': 3, 'next_first': '改图', 'main_task': ' '},
+      ['MLP'],
+      t.id,
+    );
     expect(repo.draft('day', '2026-12-10'), isNull);
     final e = repo.entry('day', '2026-12-10')!;
     expect(e.answers.containsKey('main_task'), isFalse);
@@ -141,15 +165,15 @@ void main() {
 
   test('值的显示', () {
     final alloc = Question({'id': 'alloc', 'type': 'alloc', 'label': '分配'});
-    expect(
-      displayValue(alloc, {'主线科研': 30, '副业积累': 10}),
-      '主线科研 30h；副业积累 10h（合计 40h，副业占比 25%）',
-    );
+    expect(displayValue(alloc, {'主线科研': 30, '副业积累': 10}), '主线科研 30h；副业积累 10h（合计 40h，副业占比 25%）');
     final co = Question({'id': 'c', 'type': 'carryover', 'label': 'c'});
-    expect(displayValue(co, [
-      {'item': 'A', 'done': true},
-      {'item': 'B', 'done': false},
-    ]), '✓ A\n✗ B');
+    expect(
+      displayValue(co, [
+        {'item': 'A', 'done': true},
+        {'item': 'B', 'done': false},
+      ]),
+      '✓ A\n✗ B',
+    );
     expect(splitItems('1. 投稿\n2、改图\n- 发邮件'), ['投稿', '改图', '发邮件']);
     expect(displayValue(Question({'type': 'hours'}), 5.0), '5h');
   });

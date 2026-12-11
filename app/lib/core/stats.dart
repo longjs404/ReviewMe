@@ -171,9 +171,7 @@ class Calibration {
   String get text {
     if (n == 0) return '还没有已回看的决定。记录决定时写下把握度，到期回看后这里会显示你的判断校准情况。';
     final b = bias!;
-    final tone = b > 0.1
-        ? '整体偏乐观：你给出的把握度高于实际应验率。'
-        : (b < -0.1 ? '整体偏保守：实际应验率高于你给出的把握度。' : '把握度与实际应验率大体一致。');
+    final tone = b > 0.1 ? '整体偏乐观：你给出的把握度高于实际应验率。' : (b < -0.1 ? '整体偏保守：实际应验率高于你给出的把握度。' : '把握度与实际应验率大体一致。');
     return '已回看 $n 个决定。Brier 分数 ${brier!.toStringAsFixed(3)}（越低越好，0.25 相当于随口猜）。$tone';
   }
 }
@@ -181,12 +179,8 @@ class Calibration {
 Calibration calibration(List<Decision> decisions) {
   final done = decisions.where((d) => d.result != null && d.confidence != null).toList();
   if (done.isEmpty) return Calibration(0, const [], null, null);
-  CalBin bin(String label, List<Decision> g) => CalBin(
-    label,
-    g.length,
-    mean(g.map((d) => d.confidence! / 100))!,
-    mean(g.map((d) => d.result))!,
-  );
+  CalBin bin(String label, List<Decision> g) =>
+      CalBin(label, g.length, mean(g.map((d) => d.confidence! / 100))!, mean(g.map((d) => d.result))!);
   final bins = <CalBin>[];
   final low = done.where((d) => d.confidence! < 50).toList();
   if (low.isNotEmpty) bins.add(bin('<50%', low));

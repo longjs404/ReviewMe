@@ -92,7 +92,8 @@ class LinkHub {
   Map<String, dynamic> get _cfg => settings.section('linkhub');
 
   /// 手机上看不到联动目录，默认关；电脑上默认开。
-  bool get enabled => _cfg.containsKey('enabled') ? _cfg['enabled'] == true : !Platform.isAndroid && defaultDir.isNotEmpty;
+  bool get enabled =>
+      _cfg.containsKey('enabled') ? _cfg['enabled'] == true : !Platform.isAndroid && defaultDir.isNotEmpty;
   String get dir => asStr(_cfg['dir']).isEmpty ? defaultDir : asStr(_cfg['dir']);
   String lastStatus = '';
   DateTime? lastRun;
@@ -293,15 +294,7 @@ class LinkHub {
         final created = DateTime.tryParse(asStr(m['created']))?.toLocal();
         final date = parseDay(asStr(extra['date'])) ?? created ?? DateTime.now();
         final key = keyFor(cycle, date, repo.prefs.anchors);
-        repo.addNote(
-          id: 'lh-$from-$id',
-          cycle: cycle,
-          key: key,
-          title: title,
-          text: text,
-          source: from,
-          link: link,
-        );
+        repo.addNote(id: 'lh-$from-$id', cycle: cycle, key: key, title: title, text: text, source: from, link: link);
       case 'signal' || 'decision':
         repo.addInbox(
           id: 'lh-$from-$id',

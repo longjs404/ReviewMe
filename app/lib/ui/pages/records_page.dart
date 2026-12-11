@@ -85,7 +85,11 @@ class RecordsPageState extends State<RecordsPage> {
                 ),
                 ActionChip(
                   avatar: const Icon(Icons.date_range, size: 18),
-                  label: Text(start.isEmpty && end.isEmpty ? '日期范围' : '${start.isEmpty ? '…' : start} 至 ${end.isEmpty ? '…' : end}'),
+                  label: Text(
+                    start.isEmpty && end.isEmpty
+                        ? '日期范围'
+                        : '${start.isEmpty ? '…' : start} 至 ${end.isEmpty ? '…' : end}',
+                  ),
                   onPressed: () async {
                     final r = await showDateRangePicker(
                       context: context,
@@ -117,7 +121,10 @@ class RecordsPageState extends State<RecordsPage> {
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: Align(
               alignment: Alignment.centerLeft,
-              child: Text('${list.length} 条${list.length >= 500 ? '（只显示前 500 条）' : ''}', style: TextStyle(fontSize: 12, color: mutedColor(context))),
+              child: Text(
+                '${list.length} 条${list.length >= 500 ? '（只显示前 500 条）' : ''}',
+                style: TextStyle(fontSize: 12, color: mutedColor(context)),
+              ),
             ),
           ),
           Expanded(
@@ -131,10 +138,16 @@ class RecordsPageState extends State<RecordsPage> {
                       final e = list[i];
                       final out = outputText(repo.template(e.templateId), e.answers);
                       return ListTile(
-                        leading: CircleAvatar(radius: 18, child: Text(cycleShort[e.cycle]!, style: const TextStyle(fontSize: 12))),
+                        leading: CircleAvatar(
+                          radius: 18,
+                          child: Text(cycleShort[e.cycle]!, style: const TextStyle(fontSize: 12)),
+                        ),
                         title: Text(periodLabel(e.cycle, e.pkey)),
                         subtitle: Text(
-                          [if (out.isNotEmpty) out.replaceAll('\n', '；'), if (e.tags.isNotEmpty) '#${e.tags.join(' #')}'].join('　'),
+                          [
+                            if (out.isNotEmpty) out.replaceAll('\n', '；'),
+                            if (e.tags.isNotEmpty) '#${e.tags.join(' #')}',
+                          ].join('　'),
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                         ),
@@ -187,7 +200,13 @@ Future<void> showEntryDetail(BuildContext context, Entry e) => showPanel<void>(
           children: [
             TextButton(
               onPressed: () async {
-                if (await confirm(c, '删除复盘', '删除 ${periodLabel(e.cycle, e.pkey)} 的${cycleNames[e.cycle]}？', danger: true, ok: '删除')) {
+                if (await confirm(
+                  c,
+                  '删除复盘',
+                  '删除 ${periodLabel(e.cycle, e.pkey)} 的${cycleNames[e.cycle]}？',
+                  danger: true,
+                  ok: '删除',
+                )) {
                   app.repo.deleteEntry(e.id);
                   if (c.mounted) Navigator.pop(c);
                 }

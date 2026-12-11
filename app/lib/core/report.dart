@@ -58,7 +58,9 @@ String buildScopeText(Repo repo, String cycle, String key, {DateTime? today}) {
         if (child == 'day' || child == 'week' || child == 'month') {
           parts.add(entryText(repo, k));
         } else {
-          parts.add('${periodLabel(child, k.pkey)}：${outputText(repo.template(k.templateId), k.answers).replaceAll('\n', '；')}');
+          parts.add(
+            '${periodLabel(child, k.pkey)}：${outputText(repo.template(k.templateId), k.answers).replaceAll('\n', '；')}',
+          );
         }
       }
     }

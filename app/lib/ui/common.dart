@@ -45,7 +45,13 @@ Future<T?> guarded<T>(BuildContext context, Future<T> Function() fn) async {
   return null;
 }
 
-Future<bool> confirm(BuildContext context, String title, String message, {String ok = '确定', bool danger = false}) async {
+Future<bool> confirm(
+  BuildContext context,
+  String title,
+  String message, {
+  String ok = '确定',
+  bool danger = false,
+}) async {
   final r = await showDialog<bool>(
     context: context,
     builder: (c) => AlertDialog(
@@ -215,7 +221,11 @@ class EmptyHint extends StatelessWidget {
         children: [
           Icon(icon, size: 40, color: Theme.of(context).colorScheme.outline),
           const SizedBox(height: 12),
-          Text(text, textAlign: TextAlign.center, style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant)),
+          Text(
+            text,
+            textAlign: TextAlign.center,
+            style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
+          ),
         ],
       ),
     ),
@@ -232,6 +242,51 @@ class PageBody extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Align(
     alignment: Alignment.topCenter,
-    child: ConstrainedBox(constraints: BoxConstraints(maxWidth: maxWidth), child: child),
+    child: ConstrainedBox(
+      constraints: BoxConstraints(maxWidth: maxWidth),
+      child: child,
+    ),
   );
+}
+
+/// 点了之后转圈，异步任务结束再恢复。
+class BusyButton extends StatefulWidget {
+  const BusyButton({super.key, required this.label, required this.onPressed, this.icon, this.filled = false});
+
+  final String label;
+  final Future<void> Function() onPressed;
+  final IconData? icon;
+  final bool filled;
+
+  @override
+  State<BusyButton> createState() => _BusyButtonState();
+}
+
+class _BusyButtonState extends State<BusyButton> {
+  bool _busy = false;
+
+  Future<void> _run() async {
+    setState(() => _busy = true);
+    try {
+      await widget.onPressed();
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final icon = _busy
+        ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+        : (widget.icon == null ? null : Icon(widget.icon, size: 18));
+    final onPressed = _busy ? null : _run;
+    if (widget.filled) {
+      return icon == null
+          ? FilledButton(onPressed: onPressed, child: Text(widget.label))
+          : FilledButton.icon(onPressed: onPressed, icon: icon, label: Text(widget.label));
+    }
+    return icon == null
+        ? OutlinedButton(onPressed: onPressed, child: Text(widget.label))
+        : OutlinedButton.icon(onPressed: onPressed, icon: icon, label: Text(widget.label));
+  }
 }

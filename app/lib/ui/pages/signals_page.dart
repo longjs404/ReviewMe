@@ -16,7 +16,9 @@ class SignalsPage extends StatelessWidget {
     final recent = app.repo.observations().take(8).toList();
     return Scaffold(
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: sigs.isEmpty ? null : () => editObservation(context, Observation(signalId: sigs.first.id, observedOn: fmtDate(DateTime.now()))),
+        onPressed: sigs.isEmpty
+            ? null
+            : () => editObservation(context, Observation(signalId: sigs.first.id, observedOn: fmtDate(DateTime.now()))),
         icon: const Icon(Icons.add_comment_outlined),
         label: const Text('记一条观察'),
       ),
@@ -43,13 +45,17 @@ class SignalsPage extends StatelessWidget {
                       if (s.ifThen.isNotEmpty)
                         Padding(
                           padding: const EdgeInsets.only(top: 2),
-                          child: Text('如果出现：${s.ifThen}', style: TextStyle(color: Theme.of(context).colorScheme.primary)),
+                          child: Text(
+                            '如果出现：${s.ifThen}',
+                            style: TextStyle(color: Theme.of(context).colorScheme.primary),
+                          ),
                         ),
                     ],
                   ),
                   trailing: Text('${s.obsCount} 条'),
                   isThreeLine: s.ifThen.isNotEmpty && s.description.isNotEmpty,
-                  onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => SignalDetailPage(signalId: s.id))),
+                  onTap: () =>
+                      Navigator.of(context).push(MaterialPageRoute(builder: (_) => SignalDetailPage(signalId: s.id))),
                 ),
               ),
             if (recent.isNotEmpty) ...[
@@ -84,7 +90,9 @@ class ObservationTile extends StatelessWidget {
       ),
     ),
     title: Text(o.observation),
-    subtitle: Text('${o.observedOn}${showSignal ? '　${o.signalName}' : ''}${o.source.isEmpty ? '' : '　来自 ${o.source}'}'),
+    subtitle: Text(
+      '${o.observedOn}${showSignal ? '　${o.signalName}' : ''}${o.source.isEmpty ? '' : '　来自 ${o.source}'}',
+    ),
     onTap: () => editObservation(context, o),
   );
 }
@@ -103,7 +111,9 @@ class SignalDetailPage extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         title: Text(s.name),
-        actions: [IconButton(tooltip: '编辑信号', onPressed: () => editSignal(context, s), icon: const Icon(Icons.edit_outlined))],
+        actions: [
+          IconButton(tooltip: '编辑信号', onPressed: () => editSignal(context, s), icon: const Icon(Icons.edit_outlined)),
+        ],
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => editObservation(context, Observation(signalId: s.id, observedOn: fmtDate(DateTime.now()))),
@@ -117,10 +127,7 @@ class SignalDetailPage extends StatelessWidget {
             if (s.description.isNotEmpty) Text(s.description),
             if (s.ifThen.isNotEmpty)
               Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(12),
-                  child: Text('如果出现，怎么调整：${s.ifThen}'),
-                ),
+                child: Padding(padding: const EdgeInsets.all(12), child: Text('如果出现，怎么调整：${s.ifThen}')),
               ),
             SectionTitle('观察（${obs.length}）'),
             if (obs.isEmpty) const EmptyHint('还没有观察。看到相关消息随手记一条，标明利好、中性或利空和强度。'),
@@ -144,11 +151,24 @@ Future<void> editSignal(BuildContext context, Signal s) => showPanel<void>(
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
       shrinkWrap: true,
       children: [
-        TextField(controller: name, decoration: const InputDecoration(labelText: '名称')),
+        TextField(
+          controller: name,
+          decoration: const InputDecoration(labelText: '名称'),
+        ),
         const SizedBox(height: 10),
-        TextField(controller: desc, minLines: 2, maxLines: 5, decoration: const InputDecoration(labelText: '说明')),
+        TextField(
+          controller: desc,
+          minLines: 2,
+          maxLines: 5,
+          decoration: const InputDecoration(labelText: '说明'),
+        ),
         const SizedBox(height: 10),
-        TextField(controller: ifThen, minLines: 2, maxLines: 5, decoration: const InputDecoration(labelText: '如果出现，怎么调整')),
+        TextField(
+          controller: ifThen,
+          minLines: 2,
+          maxLines: 5,
+          decoration: const InputDecoration(labelText: '如果出现，怎么调整'),
+        ),
         const SizedBox(height: 16),
         Row(
           children: [
@@ -240,7 +260,12 @@ class _ObservationFormState extends State<_ObservationForm> {
           ),
         ),
         const SizedBox(height: 10),
-        TextField(controller: text, minLines: 3, maxLines: 8, decoration: const InputDecoration(labelText: '观察')),
+        TextField(
+          controller: text,
+          minLines: 3,
+          maxLines: 8,
+          decoration: const InputDecoration(labelText: '观察'),
+        ),
         const SizedBox(height: 10),
         Row(
           children: [
@@ -248,7 +273,11 @@ class _ObservationFormState extends State<_ObservationForm> {
             for (final d in signalDirections)
               Padding(
                 padding: const EdgeInsets.only(right: 6),
-                child: ChoiceChip(label: Text(d), selected: direction == d, onSelected: (_) => setState(() => direction = d)),
+                child: ChoiceChip(
+                  label: Text(d),
+                  selected: direction == d,
+                  onSelected: (_) => setState(() => direction = d),
+                ),
               ),
           ],
         ),
@@ -259,7 +288,11 @@ class _ObservationFormState extends State<_ObservationForm> {
             for (var i = 1; i <= 3; i++)
               Padding(
                 padding: const EdgeInsets.only(right: 6),
-                child: ChoiceChip(label: Text(['弱', '中', '强'][i - 1]), selected: strength == i, onSelected: (_) => setState(() => strength = i)),
+                child: ChoiceChip(
+                  label: Text(['弱', '中', '强'][i - 1]),
+                  selected: strength == i,
+                  onSelected: (_) => setState(() => strength = i),
+                ),
               ),
           ],
         ),

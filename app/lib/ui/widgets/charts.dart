@@ -4,7 +4,14 @@ import 'package:material_ui/material_ui.dart';
 
 /// 一条数据序列。
 class ChartSeries {
-  const ChartSeries(this.label, this.color, this.values, {this.bar = false, this.dashed = false, this.rightAxis = false});
+  const ChartSeries(
+    this.label,
+    this.color,
+    this.values, {
+    this.bar = false,
+    this.dashed = false,
+    this.rightAxis = false,
+  });
 
   final String label;
   final Color color;
@@ -78,11 +85,7 @@ class SimpleChart extends StatelessWidget {
               Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Container(
-                    width: 14,
-                    height: s.bar ? 10 : 3,
-                    color: s.color,
-                  ),
+                  Container(width: 14, height: s.bar ? 10 : 3, color: s.color),
                   const SizedBox(width: 4),
                   Text(s.label, style: const TextStyle(fontSize: 12)),
                 ],
@@ -121,7 +124,10 @@ class _ChartPainter extends CustomPainter {
 
   void _text(Canvas c, String s, Offset at, {TextAlign align = TextAlign.left, double size = 10}) {
     final tp = TextPainter(
-      text: TextSpan(text: s, style: TextStyle(color: text, fontSize: size)),
+      text: TextSpan(
+        text: s,
+        style: TextStyle(color: text, fontSize: size),
+      ),
       textDirection: TextDirection.ltr,
       textAlign: align,
     )..layout();
@@ -170,7 +176,12 @@ class _ChartPainter extends CustomPainter {
       final v = yMin + (maxV - yMin) * k / 4;
       final yy = y(v);
       canvas.drawLine(Offset(left, yy), Offset(left + w, yy), gridPaint);
-      _text(canvas, v >= 10 || v == v.roundToDouble() ? v.toStringAsFixed(0) : v.toStringAsFixed(1), Offset(left - 4, yy), align: TextAlign.right);
+      _text(
+        canvas,
+        v >= 10 || v == v.roundToDouble() ? v.toStringAsFixed(0) : v.toStringAsFixed(1),
+        Offset(left - 4, yy),
+        align: TextAlign.right,
+      );
       if (hasRight) _text(canvas, '${(rightMax * k / 4 * 100).round()}%', Offset(left + w + 4, yr(rightMax * k / 4)));
     }
     if (yUnit.isNotEmpty) _text(canvas, yUnit, Offset(2, top + 2));

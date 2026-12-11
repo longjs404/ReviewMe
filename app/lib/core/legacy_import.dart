@@ -87,7 +87,12 @@ class LegacyConfig {
     if (cfg != null && cfg.dbPath.isNotEmpty && File(cfg.dbPath).existsSync()) return cfg.dbPath;
     final home = Platform.environment['USERPROFILE'] ?? Platform.environment['HOME'];
     if (home == null) return null;
-    for (final docs in [p.join(home, 'Documents'), p.join(home, 'OneDrive', 'Documents'), p.join(home, 'OneDrive', '文档'), home]) {
+    for (final docs in [
+      p.join(home, 'Documents'),
+      p.join(home, 'OneDrive', 'Documents'),
+      p.join(home, 'OneDrive', '文档'),
+      home,
+    ]) {
       final f = p.join(docs, '复盘数据', 'review.db');
       if (File(f).existsSync()) return f;
     }
@@ -146,7 +151,9 @@ LegacyImportResult importLegacyDatabase(Repo repo, String dbPath) {
   final res = LegacyImportResult();
   final src = sqlite3.open(dbPath, mode: OpenMode.readOnly);
   try {
-    final tables = {for (final r in src.select("SELECT name FROM sqlite_master WHERE type = 'table'")) asStr(r['name'])};
+    final tables = {
+      for (final r in src.select("SELECT name FROM sqlite_master WHERE type = 'table'")) asStr(r['name']),
+    };
     if (!tables.contains('entries') || !tables.contains('templates')) {
       throw const FormatException('这不是复盘工具 1.0 的数据库（没有 entries 和 templates 表）');
     }

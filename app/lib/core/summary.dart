@@ -38,7 +38,12 @@ class SumTable extends SumBlock {
   final List<String> links;
 }
 
-const appNames = {'litdesk': 'LitDesk 文献', 'researchnote': 'ResearchNote 会议', 'hydrospeak': 'HydroSpeak 英语', 'reviewme': 'ReviewMe'};
+const appNames = {
+  'litdesk': 'LitDesk 文献',
+  'researchnote': 'ResearchNote 会议',
+  'hydrospeak': 'HydroSpeak 英语',
+  'reviewme': 'ReviewMe',
+};
 
 const activityKinds = {
   'paper_added': '新加入文献',
@@ -216,9 +221,12 @@ List<SumBlock> _yearSummary(Repo repo, DateTime s, DateTime e) {
   out.add(SumPara('今年记录决定 $decs 个；完成里程碑 $msDone 个；信号观察 ${obs.length} 条。'));
   if (obs.isNotEmpty) {
     out.add(
-      SumTable(const ['信号', '方向', '观察'], [
-        for (final o in obs.take(12)) [o.signalName, o.direction, o.observation],
-      ]),
+      SumTable(
+        const ['信号', '方向', '观察'],
+        [
+          for (final o in obs.take(12)) [o.signalName, o.direction, o.observation],
+        ],
+      ),
     );
   }
   return out;
@@ -307,7 +315,9 @@ List<SumBlock> activityBlocks(Repo repo, String cycle, DateTime s, DateTime e) {
   }
   out.add(SumTable(const ['软件', '活动', '次数', '数量', '分钟'], rows));
   if (cycle == 'week') {
-    final titled = acts.where((a) => a.title.isNotEmpty && (a.kind == 'paper_read' || a.kind == 'comparison' || a.kind == 'meeting')).toList();
+    final titled = acts
+        .where((a) => a.title.isNotEmpty && (a.kind == 'paper_read' || a.kind == 'comparison' || a.kind == 'meeting'))
+        .toList();
     if (titled.isNotEmpty) {
       out.add(const SumPara('本周读完、对比和会议：', tone: Tone.muted));
       for (final a in titled.take(15)) {

@@ -19,7 +19,13 @@ class TrendsPage extends StatefulWidget {
 class _TrendsPageState extends State<TrendsPage> {
   int days = 90;
 
-  static const _allocColors = [Color(0xFF2E6A86), Color(0xFF6A9F58), Color(0xFFD08C3A), Color(0xFFB0473F), Color(0xFF9AA5A8)];
+  static const _allocColors = [
+    Color(0xFF2E6A86),
+    Color(0xFF6A9F58),
+    Color(0xFFD08C3A),
+    Color(0xFFB0473F),
+    Color(0xFF9AA5A8),
+  ];
 
   @override
   Widget build(BuildContext context) {
@@ -106,7 +112,9 @@ class _TrendsPageState extends State<TrendsPage> {
               hLine: limit,
               series: [
                 for (var i = 0; i < cats.length; i++)
-                  ChartSeries(cats[i], _allocColors[i % _allocColors.length], [for (final w in weeks) w.has ? w.values[cats[i]] : null], bar: true),
+                  ChartSeries(cats[i], _allocColors[i % _allocColors.length], [
+                    for (final w in weeks) w.has ? w.values[cats[i]] : null,
+                  ], bar: true),
                 ChartSeries('副业占比（右轴）', warnColor(context), [for (final w in weeks) w.share], rightAxis: true),
               ],
             ),

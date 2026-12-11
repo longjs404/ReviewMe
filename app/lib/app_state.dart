@@ -20,6 +20,7 @@ import 'services/paths.dart';
 import 'services/reminders.dart';
 import 'services/settings.dart';
 import 'services/sync_controller.dart';
+import 'services/url_scheme.dart';
 import 'sync/engine.dart';
 
 const appVersion = '2.0.0';
@@ -107,6 +108,7 @@ class AppState extends ChangeNotifier {
   final AutoBackup backup;
   final AppLock lock;
   final LinkHub linkHub;
+  late final UrlScheme urlScheme = UrlScheme(settings);
 
   late final StreamSubscription<StoreChange> _sub;
 
@@ -163,6 +165,7 @@ class AppState extends ChangeNotifier {
     _pending = true;
     scheduleMicrotask(() {
       _pending = false;
+      if (_disposed) return;
       version++;
       notifyListeners();
     });
@@ -191,6 +194,7 @@ class AppState extends ChangeNotifier {
       _linkTimer = Timer.periodic(const Duration(seconds: 60), (_) => runLinkHub());
     }
     if (excelEnabled && excelPending) unawaited(writeExcelMirror());
+    unawaited(urlScheme.ensure());
   }
 
   void _onNotification(String payload) {
@@ -240,7 +244,8 @@ class AppState extends ChangeNotifier {
 
   Map<String, dynamic> get _excelCfg => settings.section('excel');
   bool get excelEnabled => _excelCfg.containsKey('enabled') ? _excelCfg['enabled'] == true : Platform.isWindows;
-  String get excelPath => asStr(_excelCfg['path']).isEmpty ? p.join(paths.exportsDir, '复盘记录.xlsx') : asStr(_excelCfg['path']);
+  String get excelPath =>
+      asStr(_excelCfg['path']).isEmpty ? p.join(paths.exportsDir, '复盘记录.xlsx') : asStr(_excelCfg['path']);
   bool get excelPending => _excelCfg['pending'] == true;
   String excelStatus = '';
   Timer? _excelRetry;
@@ -347,8 +352,11 @@ class AppState extends ChangeNotifier {
     return parts.isEmpty ? '连接码里没有可用的设置' : '已导入：${parts.join('、')}';
   }
 
+  bool _disposed = false;
+
   @override
   void dispose() {
+    _disposed = true;
     _derivedTimer?.cancel();
     _linkTimer?.cancel();
     _excelRetry?.cancel();
