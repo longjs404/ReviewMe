@@ -40,6 +40,13 @@ sealed class AppLink {
         return id.isEmpty ? null : LinkDecision(id);
       case 'quick':
         return const LinkQuick();
+      case 'plan' || 'today':
+        final period = what.toLowerCase() == 'today' ? 'day' : (u.queryParameters['period'] ?? 'week');
+        if (!const ['day', 'week', 'month'].contains(period)) return null;
+        return LinkPlan(period, parseDay(u.queryParameters['date'] ?? '') ?? DateTime.now());
+      case 'goal':
+        final id = u.queryParameters['id'] ?? '';
+        return id.isEmpty ? null : LinkGoal(id);
     }
     return null;
   }
@@ -61,6 +68,19 @@ class LinkDecision extends AppLink {
 
 class LinkQuick extends AppLink {
   const LinkQuick();
+}
+
+class LinkPlan extends AppLink {
+  const LinkPlan(this.period, this.date);
+
+  final String period;
+  final DateTime date;
+}
+
+class LinkGoal extends AppLink {
+  const LinkGoal(this.id);
+
+  final String id;
 }
 
 /// 一次联动检查的结果。

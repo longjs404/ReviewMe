@@ -21,6 +21,7 @@ import 'services/reminders.dart';
 import 'services/settings.dart';
 import 'services/sync_controller.dart';
 import 'services/url_scheme.dart';
+import 'core/plan.dart';
 import 'sync/engine.dart';
 
 const appVersion = '2.0.0';
@@ -109,6 +110,7 @@ class AppState extends ChangeNotifier {
   final AppLock lock;
   final LinkHub linkHub;
   late final UrlScheme urlScheme = UrlScheme(settings);
+  late final Planner planner = Planner(repo);
 
   late final StreamSubscription<StoreChange> _sub;
 
@@ -145,7 +147,14 @@ class AppState extends ChangeNotifier {
   bool _entriesChanged = false;
 
   void _scheduleDerived(Set<String> types) {
-    if (types.contains('entry') || types.contains('decision') || types.contains('milestone') || types.contains('obs')) {
+    if (types.contains('entry') ||
+        types.contains('decision') ||
+        types.contains('milestone') ||
+        types.contains('obs') ||
+        types.contains('task') ||
+        types.contains('goal') ||
+        types.contains('habit') ||
+        types.contains('checkin')) {
       _entriesChanged = true;
     }
     if (!_background) return;

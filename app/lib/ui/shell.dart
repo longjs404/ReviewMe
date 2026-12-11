@@ -13,8 +13,11 @@ import 'common.dart';
 import 'pages/ai_page.dart';
 import 'pages/calendar_page.dart';
 import 'pages/decisions_page.dart';
+import 'pages/goals_page.dart';
 import 'pages/inbox_page.dart';
+import 'pages/lookback_page.dart';
 import 'pages/milestones_page.dart';
+import 'pages/plan_page.dart';
 import 'pages/records_page.dart';
 import 'pages/report_page.dart';
 import 'pages/review_page.dart';
@@ -32,17 +35,19 @@ class _Dest {
 
 const _dests = [
   _Dest('复盘', Icons.edit_note_outlined, Icons.edit_note),
+  _Dest('规划', Icons.checklist_outlined, Icons.checklist),
   _Dest('日历', Icons.calendar_month_outlined, Icons.calendar_month),
   _Dest('记录', Icons.list_alt_outlined, Icons.list_alt),
   _Dest('趋势', Icons.show_chart_outlined, Icons.show_chart),
   _Dest('决策', Icons.gavel_outlined, Icons.gavel),
   _Dest('里程碑', Icons.flag_outlined, Icons.flag),
   _Dest('信号', Icons.radar_outlined, Icons.radar),
+  _Dest('回看', Icons.history_outlined, Icons.history),
   _Dest('收件箱', Icons.move_to_inbox_outlined, Icons.move_to_inbox),
   _Dest('设置', Icons.settings_outlined, Icons.settings),
 ];
 
-const _tabReview = 0, _tabRecords = 2, _tabSettings = 8;
+const _tabReview = 0, _tabPlan = 1, _tabRecords = 3, _tabInbox = 9, _tabSettings = 10;
 
 /// 主框架：电脑上左侧导航栏，手机上底部四个标签（复盘、日历、记录、更多）。
 class AppShell extends StatefulWidget {
@@ -58,6 +63,7 @@ class _AppShellState extends State<AppShell> {
   bool _compact = false;
   final _reviewKey = GlobalKey<ReviewPageState>();
   final _recordsKey = GlobalKey<RecordsPageState>();
+  final _planKey = GlobalKey<PlanPageState>();
   final _subs = <StreamSubscription<dynamic>>[];
 
   @override
@@ -75,8 +81,10 @@ class _AppShellState extends State<AppShell> {
       qa.initialize((type) {
         if (type == 'quick') app.openLink(const LinkQuick());
         if (type == 'week') app.openLink(LinkReview('week', DateTime.now()));
+        if (type == 'today') app.openLink(LinkPlan('day', DateTime.now()));
       });
       qa.setShortcutItems(const [
+        ShortcutItem(type: 'today', localizedTitle: '今天的计划和打卡'),
         ShortcutItem(type: 'quick', localizedTitle: '今日速填'),
         ShortcutItem(type: 'week', localizedTitle: '本周复盘'),
       ]);
@@ -139,6 +147,23 @@ class _AppShellState extends State<AppShell> {
         editDecision(context, d);
       case LinkQuick():
         _setCompact(true);
+      case LinkPlan():
+        _setCompact(false);
+        _popToRoot();
+        setState(() => _tab = _tabPlan);
+        WidgetsBinding.instance.addPostFrameCallback((_) => _planKey.currentState?.openPeriod(l.period, l.date));
+      case LinkGoal():
+        _setCompact(false);
+        _popToRoot();
+        setState(() => _tab = _tabPlan);
+        if (app.planner.goal(l.id) == null) {
+          toast(context, '这个目标已删除或还没同步过来');
+          return;
+        }
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          _planKey.currentState?.openGoals();
+          if (mounted) openGoal(context, l.id);
+        });
     }
   }
 
@@ -173,13 +198,15 @@ class _AppShellState extends State<AppShell> {
 
   Widget _page(int i) => switch (i) {
     0 => ReviewPage(key: _reviewKey),
-    1 => const CalendarPage(),
-    2 => RecordsPage(key: _recordsKey),
-    3 => const TrendsPage(),
-    4 => const DecisionsPage(),
-    5 => const MilestonesPage(),
-    6 => const SignalsPage(),
-    7 => const InboxPage(),
+    1 => PlanPage(key: _planKey),
+    2 => const CalendarPage(),
+    3 => RecordsPage(key: _recordsKey),
+    4 => const TrendsPage(),
+    5 => const DecisionsPage(),
+    6 => const MilestonesPage(),
+    7 => const SignalsPage(),
+    8 => const LookbackPage(),
+    9 => const InboxPage(),
     _ => const SettingsPage(),
   };
 
@@ -193,7 +220,7 @@ class _AppShellState extends State<AppShell> {
     }
     final wide = isWide(context);
     final inbox = app.repo.inboxCount;
-    Widget badge(int i, Widget icon) => i == 7 && inbox > 0 ? Badge.count(count: inbox, child: icon) : icon;
+    Widget badge(int i, Widget icon) => i == _tabInbox && inbox > 0 ? Badge.count(count: inbox, child: icon) : icon;
 
     final shortcuts = <ShortcutActivator, VoidCallback>{
       const SingleActivator(LogicalKeyboardKey.keyF, control: true): _goRecordsSearch,
@@ -206,6 +233,7 @@ class _AppShellState extends State<AppShell> {
       body = Row(
         children: [
           NavigationRail(
+            scrollable: true,
             selectedIndex: _tab,
             labelType: NavigationRailLabelType.all,
             onDestinationSelected: (i) => setState(() => _tab = i),
@@ -243,8 +271,8 @@ class _AppShellState extends State<AppShell> {
     }
 
     // 手机：复盘、日历、记录常驻，其余放进“更多”。
-    final mobileTab = _tab <= 2 ? _tab : 3;
-    final titles = ['复盘', '日历', '记录', '更多'];
+    final mobileTab = _tab <= 3 ? _tab : 4;
+    final titles = ['复盘', '规划', '日历', '记录', '更多'];
     return CallbackShortcuts(
       bindings: shortcuts,
       child: Focus(
@@ -264,6 +292,7 @@ class _AppShellState extends State<AppShell> {
               _page(0),
               _page(1),
               _page(2),
+              _page(3),
               MorePage(inbox: inbox),
             ],
           ),
@@ -271,7 +300,7 @@ class _AppShellState extends State<AppShell> {
             selectedIndex: mobileTab,
             onDestinationSelected: (i) => setState(() => _tab = i),
             destinations: [
-              for (var i = 0; i < 3; i++)
+              for (var i = 0; i < 4; i++)
                 NavigationDestination(
                   icon: Icon(_dests[i].icon),
                   selectedIcon: Icon(_dests[i].selected),
@@ -341,6 +370,7 @@ class MorePage extends StatelessWidget {
     );
     return ListView(
       children: [
+        tile(Icons.history, '回看', '往年今日、目标和里程碑时间线', () => push('回看', const LookbackPage(), ownBar: true)),
         tile(Icons.show_chart, '趋势', '专注、睡眠、运动、情绪和时间分配', () => push('趋势', const TrendsPage())),
         tile(Icons.gavel, '决策日志', '记录判断和信心，到期回看，算校准', () => push('决策日志', const DecisionsPage())),
         tile(Icons.flag, '里程碑', '长期目标、海外经历和任期倒计时', () => push('里程碑', const MilestonesPage())),
