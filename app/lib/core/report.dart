@@ -1,6 +1,7 @@
 import 'docx.dart';
 import 'model.dart';
 import 'periods.dart';
+import 'plan_summary.dart';
 import 'repo.dart';
 import 'stats.dart';
 import 'summary.dart';
@@ -95,6 +96,8 @@ String buildScopeText(Repo repo, String cycle, String key, {DateTime? today}) {
       }
     }
   }
+  final plan = planText(repo, cycle, key);
+  if (plan.trim().isNotEmpty) parts.add('\n===== 计划、目标与习惯 =====\n$plan');
   final acts = activityBlocks(repo, cycle, s, e);
   if (acts.isNotEmpty) parts.add('\n===== 其他软件的活动 =====\n${summaryText(acts.skip(1).toList())}');
   final notes = repo.notesFor(cycle, key);
@@ -229,21 +232,56 @@ List<DocBlock> buildYearReport(Repo repo, int year, {String? aiNote, DateTime? t
     );
   }
 
+  final planPart = planBlocks(repo, 'year', ys, today: now);
+  if (planPart.isNotEmpty) {
+    out.add(const DocHeading('七、目标、计划与习惯'));
+    out.addAll(_sumToDoc(planPart));
+  }
+  final n1 = planPart.isNotEmpty ? '八' : '七', n2 = planPart.isNotEmpty ? '九' : '八';
+
   final acts = activityBlocks(repo, 'year', s, e);
   if (acts.isNotEmpty) {
-    out.add(const DocHeading('七、其他软件的活动'));
+    out.add(DocHeading('$n1、其他软件的活动'));
     for (final b in acts.skip(1)) {
       if (b case SumTable(:final headers, :final rows)) out.add(DocTable([headers, ...rows]));
     }
   }
 
   if (aiNote != null && aiNote.trim().isNotEmpty) {
-    out.add(DocHeading('${acts.isNotEmpty ? '八' : '七'}、AI 摘要（仅供参考）'));
+    out.add(DocHeading('${acts.isNotEmpty ? n2 : n1}、AI 摘要（仅供参考）'));
     for (final para in aiNote.split('\n\n')) {
       if (para.trim().isNotEmpty) out.add(DocPara(para.trim()));
     }
   }
   return out;
+}
+
+List<DocBlock> _sumToDoc(List<SumBlock> blocks) => [
+  for (final b in blocks)
+    switch (b) {
+      SumHeading(:final text) => DocHeading(text, level: 2),
+      SumPara(:final text) => DocPara(text),
+      SumTable(:final headers, :final rows) => DocTable([headers, ...rows]),
+    },
+];
+
+/// 计划与习惯部分的纯文本（给大模型）。
+String planText(Repo repo, String cycle, String key) {
+  final lines = <String>[];
+  for (final b in planBlocks(repo, cycle, key)) {
+    switch (b) {
+      case SumHeading(:final text):
+        lines.add('【$text】');
+      case SumPara(:final text):
+        lines.add(text);
+      case SumTable(:final headers, :final rows):
+        lines.add(headers.join(' | '));
+        for (final r in rows) {
+          lines.add(r.join(' | '));
+        }
+    }
+  }
+  return lines.join('\n');
 }
 
 String blocksToMarkdown(List<DocBlock> blocks) {

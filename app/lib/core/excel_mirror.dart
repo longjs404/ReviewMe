@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'model.dart';
 import 'periods.dart';
+import 'plan.dart';
 import 'repo.dart';
 import 'templates.dart';
 import 'util.dart';
@@ -18,6 +19,7 @@ const _intro = [
   '工作表说明：',
   '日/周/月/年/三年/五年/十年复盘：每个期间一行，一道题一列。时间分配按类别拆成多列，便于计算。',
   '决策日志、里程碑、信号观察、AI摘要：对应 ReviewMe 中的同名页面。',
+  '目标、计划、习惯打卡：对应 ReviewMe 规划页的目标、周/月计划和习惯。',
   '“_字段映射”是隐藏的辅助表，记录每列对应的题目。',
 ];
 
@@ -228,6 +230,105 @@ Uint8List buildExcelMirror(Repo repo) {
       [
         for (final n in repo.aiNotes().reversed)
           [_ts(n.created), n.scope, n.periodLabel, n.provider, n.model, n.content],
+      ],
+      freeze: 'C2',
+    ),
+  );
+  final pl = Planner(repo);
+  final goalTitle = {for (final g in pl.goals()) g.id: g.title};
+  sheets.add(
+    XlsxSheet(
+      '目标',
+      const [
+        XlsxColumn('跨度', width: 8),
+        XlsxColumn('目标', width: 40, wrap: true),
+        XlsxColumn('上级目标', width: 30, wrap: true),
+        XlsxColumn('领域', width: 8),
+        XlsxColumn('进度', width: 8, percent: true),
+        XlsxColumn('数值', width: 14),
+        XlsxColumn('开始', width: 11),
+        XlsxColumn('截止', width: 11),
+        XlsxColumn('状态', width: 8),
+        XlsxColumn('完成日期', width: 11),
+        XlsxColumn('为什么', width: 50, wrap: true),
+      ],
+      [
+        for (final h in goalHorizons)
+          for (final g in pl.goals().where((g) => g.horizon == h))
+            [
+              horizonNames[g.horizon],
+              g.title,
+              goalTitle[g.parent] ?? '',
+              g.area,
+              pl.goalProgress(g),
+              g.hasTarget ? '${fmtNum(g.current)}/${fmtNum(g.target)}${g.measure}' : '',
+              g.startOn,
+              g.dueOn,
+              goalStatuses[g.status] ?? g.status,
+              g.doneOn,
+              g.why,
+            ],
+      ],
+      freeze: 'C2',
+    ),
+  );
+  sheets.add(
+    XlsxSheet(
+      '计划',
+      const [
+        XlsxColumn('周期', width: 6),
+        XlsxColumn('期间', width: 24),
+        XlsxColumn('计划', width: 40, wrap: true),
+        XlsxColumn('目标', width: 30, wrap: true),
+        XlsxColumn('排在', width: 11),
+        XlsxColumn('截止', width: 11),
+        XlsxColumn('重要', width: 6),
+        XlsxColumn('完成', width: 6),
+        XlsxColumn('完成日期', width: 11),
+        XlsxColumn('顺延次数', width: 8),
+        XlsxColumn('来源', width: 12),
+        XlsxColumn('备注', width: 40, wrap: true),
+      ],
+      [
+        for (final r in repo.store.db.select('SELECT * FROM tasks WHERE deleted = 0 ORDER BY pkey DESC, done, sort'))
+          () {
+            final t = PlanTask.fromRow(Map<String, Object?>.from(r));
+            return [
+              t.period == 'month' ? '月' : '周',
+              t.pkey.isEmpty ? '' : periodShortLabel(t.period, t.pkey),
+              t.title,
+              goalTitle[t.goal] ?? '',
+              t.day,
+              t.dueOn,
+              t.important ? '是' : '',
+              t.done ? '是' : '',
+              t.doneOn,
+              t.carried,
+              t.source,
+              t.notes,
+            ];
+          }(),
+      ],
+      freeze: 'D2',
+    ),
+  );
+  final habits = pl.habits(includeArchived: true);
+  final habitName = {for (final h in habits) h.id: h.name};
+  sheets.add(
+    XlsxSheet(
+      '习惯打卡',
+      const [
+        XlsxColumn('日期', width: 11),
+        XlsxColumn('习惯', width: 24),
+        XlsxColumn('数值', width: 8),
+        XlsxColumn('备注', width: 40, wrap: true),
+      ],
+      [
+        for (final r in repo.store.db.select(
+          'SELECT * FROM checkins WHERE deleted = 0 AND value > 0 ORDER BY day DESC',
+        ))
+          if (habitName.containsKey(r['habit']))
+            [asStr(r['day']), habitName[r['habit']], asDouble(r['value']), asStr(r['note'])],
       ],
       freeze: 'C2',
     ),

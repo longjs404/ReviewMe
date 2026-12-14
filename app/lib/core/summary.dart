@@ -1,5 +1,6 @@
 import 'model.dart';
 import 'periods.dart';
+import 'plan_summary.dart';
 import 'repo.dart';
 import 'stats.dart';
 import 'util.dart';
@@ -56,6 +57,11 @@ const activityKinds = {
   'practice': '英语练习',
   'sentence': '收藏句子',
   'review': '复习',
+  'words': '背单词',
+  'daily_log': '科研日志',
+  'question_resolved': '问题解答',
+  'task_done': '完成计划',
+  'habit': '习惯打卡',
 };
 
 String appName(String app) => appNames[app] ?? app;
@@ -87,6 +93,7 @@ List<SumBlock> buildSummary(Repo repo, String cycle, String key, {DateTime? toda
     default:
       out.addAll(_multiSummary(repo, cycle, s, e));
   }
+  out.addAll(planBlocks(repo, cycle, key, today: t));
   out.addAll(_notesBlocks(repo, cycle, key, s, e));
   out.addAll(activityBlocks(repo, cycle, s, e));
   return out;

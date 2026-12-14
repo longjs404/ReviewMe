@@ -91,6 +91,12 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v5
+      # 新版 Windows 运行器的 Git Bash 里没有 unzip，flutter-action 解压 SDK 要用
+      - name: 准备 unzip
+        shell: bash
+        run: |
+          if ! command -v unzip >/dev/null; then choco install unzip -y --no-progress; fi
+          command -v unzip || ls "/c/ProgramData/chocolatey/bin"
       - uses: subosito/flutter-action@v2
         with:
           channel: stable

@@ -16,6 +16,10 @@ abstract final class ET {
   static const inbox = 'inbox';
   static const activity = 'activity';
   static const setting = 'setting';
+  static const goal = 'goal';
+  static const task = 'task';
+  static const habit = 'habit';
+  static const checkin = 'checkin';
 }
 
 /// 字段类型。`mvr` 是长文本：保留每个版本，两台设备同时修改时能看到两个版本。
@@ -155,6 +159,66 @@ const specs = <String, EntitySpec>{
     'deleted': FT.bool,
   }),
   ET.setting: EntitySpec(ET.setting, 'settings_synced', {'value': FT.json}),
+  // 目标：从十年到一周逐级拆解。进度可以按数值（current/target）、子目标、计划项或手填
+  ET.goal: EntitySpec(ET.goal, 'goals', {
+    'title': FT.text,
+    'horizon': FT.text, // 10y 5y 3y year month week
+    'parent': FT.text,
+    'area': FT.text,
+    'why': FT.mvr,
+    'measure': FT.text, // 单位，例如“篇”
+    'target': FT.real,
+    'current': FT.real,
+    'progress': FT.real, // 手填进度 0–1（没有数值、子目标和计划项时用）
+    'start_on': FT.text,
+    'due_on': FT.text,
+    'status': FT.text, // active done paused dropped
+    'done_on': FT.text,
+    'sort': FT.real,
+    'created': FT.int,
+    'deleted': FT.bool,
+  }),
+  // 计划项（待办）：属于某一周或某个月，可以排到某一天，可以挂在目标下
+  ET.task: EntitySpec(ET.task, 'tasks', {
+    'title': FT.text,
+    'notes': FT.text,
+    'goal': FT.text,
+    'period': FT.text, // week month
+    'pkey': FT.text,
+    'day': FT.text, // 排到哪天做
+    'due_on': FT.text,
+    'important': FT.bool,
+    'done': FT.bool,
+    'done_on': FT.text,
+    'carried': FT.int, // 从上一期顺延过几次
+    'source': FT.text,
+    'link': FT.text,
+    'sort': FT.real,
+    'created': FT.int,
+    'deleted': FT.bool,
+  }),
+  // 习惯：每天打卡（勾选或计数），每周目标天数
+  ET.habit: EntitySpec(ET.habit, 'habits', {
+    'name': FT.text,
+    'goal': FT.text,
+    'kind': FT.text, // check count
+    'unit': FT.text,
+    'daily_target': FT.real,
+    'week_target': FT.int,
+    'remind': FT.text, // HH:MM，空为不提醒
+    'sort': FT.real,
+    'archived': FT.bool,
+    'created': FT.int,
+    'deleted': FT.bool,
+  }),
+  // 打卡：ID 固定为 习惯ID:日期，两台设备打同一天会合并
+  ET.checkin: EntitySpec(ET.checkin, 'checkins', {
+    'habit': FT.text,
+    'day': FT.text,
+    'value': FT.real,
+    'note': FT.text,
+    'deleted': FT.bool,
+  }),
 };
 
 Object? _json(Object? v) {

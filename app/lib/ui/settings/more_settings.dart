@@ -97,6 +97,16 @@ class _GeneralSettingsPageState extends State<GeneralSettingsPage> {
                 if (mounted) setState(() {});
               },
             ),
+            const SectionTitle('  复盘与计划'),
+            SwitchListTile(
+              title: const Text('提交复盘时自动生成下一期计划'),
+              subtitle: const Text('“明天第一件事”排到明天，“下周三件事”进下周计划，“下个月的计划调整”进月计划，“明年的三个目标”进目标页'),
+              value: prefs.m['review_to_plan'] != false,
+              onChanged: (v) {
+                repo.savePrefs({'review_to_plan': v});
+                setState(() {});
+              },
+            ),
             const SectionTitle('  里程碑页的两个计数'),
             ListTile(
               title: const Text('海外经历起算日'),
@@ -276,6 +286,28 @@ class _ReminderSettingsPageState extends State<ReminderSettingsPage> {
               onChanged: r.enabled ? (v) => _save({'decisions': v}) : null,
             ),
             timeTile('决策回看时间', '回看日当天', 'decision_time', r.decisionTime),
+            SwitchListTile(
+              title: const Text('排周计划提醒'),
+              subtitle: const Text('这一周还没有计划时提醒'),
+              value: r.planning,
+              onChanged: r.enabled ? (v) => _save({'planning': v}) : null,
+            ),
+            ListTile(
+              enabled: r.enabled && r.planning,
+              title: const Text('哪天提醒排计划'),
+              trailing: DropdownButton<int>(
+                value: r.planDay,
+                items: [for (var i = 1; i <= 7; i++) DropdownMenuItem(value: i, child: Text(_weekdays[i]))],
+                onChanged: r.enabled && r.planning ? (v) => _save({'plan_day': v ?? 1}) : null,
+              ),
+            ),
+            timeTile('排计划提醒时间', _weekdays[r.planDay], 'plan_time', r.planTime),
+            SwitchListTile(
+              title: const Text('习惯提醒'),
+              subtitle: const Text('每个习惯在 规划 › 习惯 里单独设时间，当天没打卡才提醒'),
+              value: r.habits,
+              onChanged: r.enabled ? (v) => _save({'habits': v}) : null,
+            ),
             const SizedBox(height: 8),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/model.dart';
+import '../../core/plan.dart';
 import '../../core/summary.dart';
 import '../../core/util.dart';
 import '../common.dart';
@@ -20,7 +21,7 @@ class InboxPage extends StatelessWidget {
       appBar: AppBar(title: const Text('收件箱')),
       body: items.isEmpty
           ? const EmptyHint(
-              '没有待处理的条目。\nLitDesk、ResearchNote 等软件发来的信号观察和决定草稿会出现在这里；'
+              '没有待处理的条目。\nLitDesk、ResearchNote、HydroSpeak 等软件发来的待办、信号观察和决定草稿会出现在这里；'
               '记入某天复盘的内容直接显示在那一天的汇总栏里。',
             )
           : PageBody(
@@ -43,6 +44,7 @@ class _InboxCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final app = appOf(context, listen: false);
     final isSignal = it.kind == 'signal';
+    final isTask = it.kind == 'task';
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(12),
@@ -51,11 +53,11 @@ class _InboxCard extends StatelessWidget {
           children: [
             Row(
               children: [
-                Icon(isSignal ? Icons.sensors : Icons.gavel, size: 18),
+                Icon(isTask ? Icons.checklist : (isSignal ? Icons.sensors : Icons.gavel), size: 18),
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text(
-                    '${isSignal ? '信号观察' : '决定草稿'}　来自 ${appName(it.source)}　${fmtShort(fromMs(it.created))}',
+                    '${isTask ? '待办' : (isSignal ? '信号观察' : '决定草稿')}　来自 ${appName(it.source)}　${fmtShort(fromMs(it.created))}',
                     style: TextStyle(fontSize: 12, color: mutedColor(context)),
                   ),
                 ),
@@ -64,7 +66,16 @@ class _InboxCard extends StatelessWidget {
             const SizedBox(height: 6),
             if (it.title.isNotEmpty) Text(it.title, style: const TextStyle(fontWeight: FontWeight.w600)),
             if (it.text.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 4), child: SelectableText(it.text)),
-            if (isSignal)
+            if (isTask)
+              Text(
+                [
+                  if (asStr(it.extra['due']).isNotEmpty) '截止：${it.extra['due']}',
+                  if (asStr(it.extra['goal']).isNotEmpty) '目标：${it.extra['goal']}',
+                  {'day': '今天', 'month': '月计划'}[asStr(it.extra['period'])] ?? '周计划',
+                ].join('　'),
+                style: TextStyle(fontSize: 12, color: mutedColor(context)),
+              )
+            else if (isSignal)
               Text(
                 [
                   if (asStr(it.extra['signal']).isNotEmpty) '信号：${it.extra['signal']}',
@@ -94,14 +105,46 @@ class _InboxCard extends StatelessWidget {
                 TextButton(onPressed: () => app.repo.setInboxStatus(it.id, 'dismissed'), child: const Text('忽略')),
                 const SizedBox(width: 6),
                 FilledButton(
-                  onPressed: () => isSignal ? _acceptSignal(context) : _acceptDecision(context),
-                  child: Text(isSignal ? '记为观察' : '记为决定'),
+                  onPressed: () =>
+                      isTask ? _acceptTask(context) : (isSignal ? _acceptSignal(context) : _acceptDecision(context)),
+                  child: Text(isTask ? '加入计划' : (isSignal ? '记为观察' : '记为决定')),
                 ),
               ],
             ),
           ],
         ),
       ),
+    );
+  }
+
+  void _acceptTask(BuildContext context) {
+    final app = appOf(context, listen: false);
+    final pl = app.planner;
+    final period = asStr(it.extra['period'], 'week');
+    final due = parseDay(asStr(it.extra['due'])) == null ? '' : asStr(it.extra['due']);
+    final goalName = asStr(it.extra['goal']).trim();
+    final goal = goalName.isEmpty
+        ? null
+        : pl.goals(includeClosed: false).where((g) => g.title == goalName || g.title.contains(goalName)).firstOrNull;
+    final now = DateTime.now();
+    final anchor = parseDay(due) ?? now;
+    final when = anchor.isBefore(now) ? now : anchor;
+    final t = PlanTask(
+      title: it.title.isEmpty ? firstLine(it.text, max: 60) : it.title,
+      notes: it.text,
+      goal: goal?.id ?? '',
+      period: period == 'month' ? 'month' : 'week',
+      day: period == 'day' ? fmtDate(now) : '',
+      dueOn: due,
+      source: appName(it.source),
+      link: it.link,
+    );
+    t.pkey = t.period == 'month' ? pl.monthKey(when) : pl.weekKey(when);
+    pl.addTask(t);
+    app.repo.setInboxStatus(it.id, 'accepted');
+    toast(
+      context,
+      '已加入${t.period == 'month' ? '月' : '周'}计划${goal == null && goalName.isNotEmpty ? '（没找到目标“$goalName”，可以在计划里再挂上）' : ''}',
     );
   }
 

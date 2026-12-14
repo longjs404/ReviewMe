@@ -8,6 +8,7 @@ import 'package:timezone/data/latest_all.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
 import '../core/periods.dart';
+import '../core/plan.dart';
 import '../core/repo.dart';
 import '../core/util.dart';
 import 'settings.dart';
@@ -28,6 +29,14 @@ class ReminderSettings {
   String get yearlyTime => asStr(m['yearly_time'], '20:00');
   bool get decisions => m['decisions'] != false;
   String get decisionTime => asStr(m['decision_time'], '09:00');
+
+  /// 排周计划的提醒：这一周还没有计划时提醒。1=周一 … 7=周日。
+  bool get planning => m['planning'] != false;
+  int get planDay => asInt(m['plan_day'], 1).clamp(1, 7);
+  String get planTime => asStr(m['plan_time'], '08:30');
+
+  /// 习惯提醒（每个习惯自己设时间，这里是总开关）。
+  bool get habits => m['habits'] != false;
 }
 
 class PlannedReminder {
@@ -87,6 +96,33 @@ List<PlannedReminder> planReminders(Repo repo, ReminderSettings s, DateTime now,
         '年底了，写年复盘',
         extra.isEmpty ? '成绩单、最大的错误、明年的三个目标' : '今年也是${extra.join('、')}的最后一年',
       );
+    }
+  }
+  final pl = Planner(repo);
+  if (s.planning) {
+    for (var i = 0; i < days; i++) {
+      final d = addDays(today, i);
+      if (d.weekday != s.planDay) continue;
+      final (h, m) = parseHm(s.planTime, (8, 30));
+      final at = DateTime(d.year, d.month, d.day, h, m);
+      final wk = keyFor('week', d, anchors);
+      if (!at.isAfter(now) || pl.completion('week', wk).$2 > 0) continue;
+      out.add(PlannedReminder('plan:$wk', at, '排一下这周的计划', '写下这周最重要的三件事，挂到对应的目标上', 'plan:week:${fmtDate(d)}'));
+    }
+  }
+  if (s.habits) {
+    final hs = pl.habits().where((h) => h.remind.isNotEmpty).toList();
+    for (var i = 0; i < days && i < 7; i++) {
+      final d = addDays(today, i);
+      final day = fmtDate(d);
+      final done = pl.checkinsOn(day);
+      for (final hb in hs) {
+        if ((done[hb.id] ?? 0) >= hb.threshold) continue;
+        final (h, m) = parseHm(hb.remind, (21, 0));
+        final at = DateTime(d.year, d.month, d.day, h, m);
+        if (!at.isAfter(now)) continue;
+        out.add(PlannedReminder('habit:${hb.id}:$day', at, '今天还没打卡：${hb.name}', '打开 ReviewMe 打个卡', 'plan:day:$day'));
+      }
     }
   }
   if (s.decisions) {

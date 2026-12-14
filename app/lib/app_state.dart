@@ -21,9 +21,10 @@ import 'services/reminders.dart';
 import 'services/settings.dart';
 import 'services/sync_controller.dart';
 import 'services/url_scheme.dart';
+import 'core/plan.dart';
 import 'sync/engine.dart';
 
-const appVersion = '2.0.0';
+const appVersion = '2.1.0';
 
 /// 全局状态：数据库、同步、大模型、联动。数据一变就通知界面刷新。
 class AppState extends ChangeNotifier {
@@ -109,6 +110,7 @@ class AppState extends ChangeNotifier {
   final AppLock lock;
   final LinkHub linkHub;
   late final UrlScheme urlScheme = UrlScheme(settings);
+  late final Planner planner = Planner(repo);
 
   late final StreamSubscription<StoreChange> _sub;
 
@@ -145,7 +147,14 @@ class AppState extends ChangeNotifier {
   bool _entriesChanged = false;
 
   void _scheduleDerived(Set<String> types) {
-    if (types.contains('entry') || types.contains('decision') || types.contains('milestone') || types.contains('obs')) {
+    if (types.contains('entry') ||
+        types.contains('decision') ||
+        types.contains('milestone') ||
+        types.contains('obs') ||
+        types.contains('task') ||
+        types.contains('goal') ||
+        types.contains('habit') ||
+        types.contains('checkin')) {
       _entriesChanged = true;
     }
     if (!_background) return;
@@ -204,6 +213,8 @@ class AppState extends ChangeNotifier {
       try {
         openLink(LinkReview(parts[1], DateTime.now(), key: key));
       } catch (_) {}
+    } else if (parts.length == 3 && parts[0] == 'plan') {
+      openLink(LinkPlan(parts[1], parseDay(parts[2]) ?? DateTime.now()));
     } else if (parts.length == 2 && parts[0] == 'decision') {
       openLink(LinkDecision(parts[1]));
     }

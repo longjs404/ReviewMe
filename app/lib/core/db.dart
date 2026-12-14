@@ -16,7 +16,7 @@ class AppDatabase {
   final bool inMemory;
 
   /// 投影的版本：改了投影规则或加了字段就加一，启动时自动从 ops 重建。
-  static const projectionVersion = 1;
+  static const projectionVersion = 2;
 
   static const _base = '''
 CREATE TABLE IF NOT EXISTS meta(k TEXT PRIMARY KEY, v TEXT NOT NULL);
@@ -43,6 +43,10 @@ CREATE INDEX IF NOT EXISTS ix_templates_cycle ON templates(cycle, created);
 CREATE INDEX IF NOT EXISTS ix_obs_signal ON observations(signal, observed_on);
 CREATE INDEX IF NOT EXISTS ix_notes_period ON notes(cycle, pkey);
 CREATE INDEX IF NOT EXISTS ix_activities_day ON activities(day);
+CREATE INDEX IF NOT EXISTS ix_tasks_period ON tasks(period, pkey);
+CREATE INDEX IF NOT EXISTS ix_tasks_day ON tasks(day);
+CREATE INDEX IF NOT EXISTS ix_goals_parent ON goals(parent);
+CREATE INDEX IF NOT EXISTS ix_checkins_day ON checkins(day);
 ''';
 
   static String _colType(FT t) => switch (t) {

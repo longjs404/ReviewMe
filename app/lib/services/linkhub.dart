@@ -6,6 +6,7 @@ import 'package:path/path.dart' as p;
 
 import '../core/model.dart';
 import '../core/periods.dart';
+import '../core/plan.dart';
 import '../core/repo.dart';
 import '../core/summary.dart';
 import '../core/util.dart';
@@ -40,6 +41,13 @@ sealed class AppLink {
         return id.isEmpty ? null : LinkDecision(id);
       case 'quick':
         return const LinkQuick();
+      case 'plan' || 'today':
+        final period = what.toLowerCase() == 'today' ? 'day' : (u.queryParameters['period'] ?? 'week');
+        if (!const ['day', 'week', 'month'].contains(period)) return null;
+        return LinkPlan(period, parseDay(u.queryParameters['date'] ?? '') ?? DateTime.now());
+      case 'goal':
+        final id = u.queryParameters['id'] ?? '';
+        return id.isEmpty ? null : LinkGoal(id);
     }
     return null;
   }
@@ -61,6 +69,19 @@ class LinkDecision extends AppLink {
 
 class LinkQuick extends AppLink {
   const LinkQuick();
+}
+
+class LinkPlan extends AppLink {
+  const LinkPlan(this.period, this.date);
+
+  final String period;
+  final DateTime date;
+}
+
+class LinkGoal extends AppLink {
+  const LinkGoal(this.id);
+
+  final String id;
 }
 
 /// 一次联动检查的结果。
@@ -87,7 +108,7 @@ class LinkHub {
   final String appVersion;
 
   static const app = 'reviewme';
-  static const accepts = ['review_note', 'signal', 'decision'];
+  static const accepts = ['review_note', 'signal', 'decision', 'task'];
 
   Map<String, dynamic> get _cfg => settings.section('linkhub');
 
@@ -127,6 +148,7 @@ class LinkHub {
       res.activities = _importActivities();
       _processInbox(res, t);
       res.ownWritten = writeOwnActivity(now: t);
+      writePlan(now: t);
       lastStatus = '${fmtTime(t)} 检查完成：$res';
     } catch (e) {
       lastStatus = '${fmtTime(t)} 联动出错：$e';
@@ -295,7 +317,7 @@ class LinkHub {
         final date = parseDay(asStr(extra['date'])) ?? created ?? DateTime.now();
         final key = keyFor(cycle, date, repo.prefs.anchors);
         repo.addNote(id: 'lh-$from-$id', cycle: cycle, key: key, title: title, text: text, source: from, link: link);
-      case 'signal' || 'decision':
+      case 'signal' || 'decision' || 'task':
         repo.addInbox(
           id: 'lh-$from-$id',
           kind: kind,
@@ -338,6 +360,45 @@ class LinkHub {
         'link': reviewLink(e.cycle, e.pkey),
       });
     }
+    // 完成的计划项和习惯打卡（最近 13 个月）
+    final pl = Planner(repo);
+    final nowT = now ?? DateTime.now();
+    final since = fmtDate(DateTime(nowT.year - 1, nowT.month - 1, 1));
+    for (final tk in pl.doneBetween(since, fmtDate(nowT))) {
+      if (parseDay(tk.doneOn) == null) continue;
+      final goal = tk.goal.isEmpty ? null : pl.goal(tk.goal);
+      byMonth.putIfAbsent(tk.doneOn.substring(0, 7), () => {}).putIfAbsent(tk.doneOn, () => []).add({
+        'id': 'task-${tk.id}',
+        'time': isoWithOffset(parseDay(tk.doneOn)!.add(const Duration(hours: 12))),
+        'kind': 'task_done',
+        'title': tk.title,
+        'detail': goal?.title ?? '',
+        'minutes': null,
+        'count': 1,
+        'refs': const [],
+        'link': 'reviewme://plan?period=${tk.period}&date=${fmtDate(rangeOf(tk.period, tk.pkey).$1)}',
+      });
+    }
+    final habits = {for (final h in pl.habits(includeArchived: true)) h.id: h};
+    for (final r in repo.store.db.select(
+      'SELECT habit, day, value FROM checkins WHERE deleted = 0 AND value > 0 AND day >= ? ORDER BY day',
+      [since],
+    )) {
+      final h = habits[asStr(r['habit'])];
+      final day = asStr(r['day']);
+      if (h == null || parseDay(day) == null) continue;
+      byMonth.putIfAbsent(day.substring(0, 7), () => {}).putIfAbsent(day, () => []).add({
+        'id': 'habit-${h.id}-$day',
+        'time': isoWithOffset(parseDay(day)!.add(const Duration(hours: 12))),
+        'kind': 'habit',
+        'title': h.name,
+        'detail': h.isCount ? h.unit : '',
+        'minutes': null,
+        'count': h.isCount ? asDouble(r['value']).round() : 1,
+        'refs': const [],
+        'link': 'reviewme://plan?period=day&date=$day',
+      });
+    }
     final folder = p.join(dir, 'activity', app);
     final written = asMap(_cfg['own']);
     final next = <String, dynamic>{...written};
@@ -360,6 +421,72 @@ class LinkHub {
     }
     if (n > 0) save({'own': next});
     return n;
+  }
+
+  /// 写 reviewme/plan.json：当前目标、本周计划和习惯，给别的软件显示。内容没变不重写。返回是否写了。
+  bool writePlan({DateTime? now}) {
+    final t = now ?? DateTime.now();
+    final pl = Planner(repo);
+    final today = fmtDate(t);
+    final wk = pl.weekKey(t);
+    final (ws, we) = rangeOf('week', wk);
+    final items = pl.tasksFor('week', wk);
+    final body = <String, dynamic>{
+      'format': 'reviewme-plan',
+      'version': 1,
+      'today': today,
+      'goals': [
+        for (final g in pl.goals(includeClosed: false).where((g) => g.active))
+          {
+            'id': g.id,
+            'title': g.title,
+            'horizon': g.horizon,
+            'area': g.area,
+            'progress': double.parse(pl.goalProgress(g).toStringAsFixed(3)),
+            'due': g.dueOn,
+            'link': g.link,
+          },
+      ],
+      'week': {
+        'period': wk,
+        'start': fmtDate(ws),
+        'end': fmtDate(we),
+        'done': items.where((x) => x.done).length,
+        'total': items.length,
+        'items': [
+          for (final x in items)
+            {
+              'id': x.id,
+              'title': x.title,
+              'goal': x.goal.isEmpty ? '' : (pl.goal(x.goal)?.title ?? ''),
+              'due': x.dueOn,
+              'done': x.done,
+              'today': x.day == today,
+              'link': 'reviewme://plan?period=week&date=${fmtDate(ws)}',
+            },
+        ],
+      },
+      'habits': [
+        for (final h in pl.habits())
+          () {
+            final st = pl.habitStats(h, t);
+            return {
+              'id': h.id,
+              'name': h.name,
+              'today': st.todayValue >= h.threshold,
+              'week_count': st.weekCount,
+              'week_target': h.weekTarget,
+              'streak': st.streak,
+            };
+          }(),
+      ],
+    };
+    final sig = textHash(jsonEncode(body));
+    final path = p.join(dir, app, 'plan.json');
+    if (_cfg['plan_sig'] == sig && File(path).existsSync()) return false;
+    writeJsonAtomic(path, {...body, 'updated': isoWithOffset(t)});
+    save({'plan_sig': sig});
+    return true;
   }
 
   String _outputOf(Entry e) {
