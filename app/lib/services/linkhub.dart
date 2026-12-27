@@ -1,3 +1,4 @@
+import 'package:longjs_linkhub/linkhub.dart' as shared;
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
@@ -108,34 +109,20 @@ class LinkHub {
   final String appVersion;
 
   static const app = 'reviewme';
-  static const accepts = ['review_note', 'signal', 'decision', 'task'];
+  static const accepts = shared.reviewKinds;
 
   Map<String, dynamic> get _cfg => settings.section('linkhub');
 
   /// 手机上看不到联动目录，默认关；电脑上默认开。
   bool get enabled =>
       _cfg.containsKey('enabled') ? _cfg['enabled'] == true : !Platform.isAndroid && defaultDir.isNotEmpty;
-  String get dir => asStr(_cfg['dir']).isEmpty ? defaultDir : asStr(_cfg['dir']);
+  String get dir => shared.directory(asStr(_cfg['dir']).isEmpty ? defaultDir : asStr(_cfg['dir']));
   String lastStatus = '';
   DateTime? lastRun;
 
   void save(Map<String, dynamic> changes) => settings.setSection('linkhub', {..._cfg, ...changes});
 
-  static void writeJsonAtomic(String path, Object json) {
-    final f = File(path);
-    f.parent.createSync(recursive: true);
-    final tmp = File('$path.tmp');
-    tmp.writeAsStringSync(const JsonEncoder.withIndent(' ').convert(json), flush: true);
-    if (f.existsSync()) {
-      try {
-        tmp.renameSync(path);
-        return;
-      } catch (_) {
-        f.deleteSync();
-      }
-    }
-    tmp.renameSync(path);
-  }
+  static void writeJsonAtomic(String path, Object json) => shared.writeJson(path, json);
 
   /// 检查一次：登记、读活动、处理收件箱、写自己的活动。
   LinkHubResult run({DateTime? now}) {
@@ -500,18 +487,7 @@ class LinkHub {
   }
 
   /// 别的软件登记过的信息（设置页显示）。
-  List<Map<String, dynamic>> registeredApps() {
-    final d = Directory(p.join(dir, 'apps'));
-    if (!d.existsSync()) return const [];
-    final out = <Map<String, dynamic>>[];
-    for (final f in d.listSync().whereType<File>().where((f) => f.path.endsWith('.json'))) {
-      try {
-        final m = asMap(jsonDecode(f.readAsStringSync()));
-        if (m['format'] == 'linkhub-app') out.add(m);
-      } catch (_) {}
-    }
-    return out;
-  }
+  List<Map<String, dynamic>> registeredApps() => shared.registered(dir).values.toList();
 
   /// 测试用：随机 6 位。
   static String rand6() {

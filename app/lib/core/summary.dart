@@ -40,6 +40,8 @@ class SumTable extends SumBlock {
 }
 
 const appNames = {
+  'jobfinder': 'JobFinder 求职',
+  'interviewmate': 'InterviewMate 面试',
   'litdesk': 'LitDesk 文献',
   'researchnote': 'ResearchNote 会议',
   'hydrospeak': 'HydroSpeak 英语',
@@ -47,6 +49,7 @@ const appNames = {
 };
 
 const activityKinds = {
+  'job_shared': '求职跟进',
   'paper_added': '新加入文献',
   'paper_read': '读完文献',
   'note': '写要点',

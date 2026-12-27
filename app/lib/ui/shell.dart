@@ -156,6 +156,10 @@ class _AppShellState extends State<AppShell> {
         _setCompact(false);
         _popToRoot();
         setState(() => _tab = _tabPlan);
+        if (l.id.isEmpty) {
+          WidgetsBinding.instance.addPostFrameCallback((_) => _planKey.currentState?.openGoals());
+          return;
+        }
         if (app.planner.goal(l.id) == null) {
           toast(context, '这个目标已删除或还没同步过来');
           return;

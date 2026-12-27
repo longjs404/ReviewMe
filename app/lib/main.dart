@@ -1,3 +1,4 @@
+import 'package:longjs_linkhub/plans.dart' as shared;
 import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
@@ -5,6 +6,7 @@ import 'package:provider/provider.dart';
 import 'package:rn_sync/rn_sync.dart';
 
 import 'app_state.dart';
+import 'services/linkhub.dart' show LinkGoal;
 import 'core/docx.dart';
 import 'core/excel_mirror.dart';
 import 'core/periods.dart';
@@ -78,7 +80,17 @@ class _ReviewMeAppState extends State<ReviewMeApp> with WidgetsBindingObserver {
       locale: const Locale('zh', 'CN'),
       supportedLocales: const [Locale('zh', 'CN'), Locale('en', 'US')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
-      home: const AppShell(),
+      home: Consumer<AppState>(
+        child: const AppShell(),
+        builder: (context, state, child) => shared.PlanFrame(
+          goals: [
+            for (final g in state.planner.goals(includeClosed: false).where((g) => g.active))
+              {'id': g.id, 'title': g.title, 'progress': state.planner.goalProgress(g), 'horizon': g.horizon},
+          ],
+          onOpen: (id) => state.openLink(LinkGoal(id)),
+          child: child!,
+        ),
+      ),
       // 应用锁：盖在所有页面和对话框上面
       builder: (context, child) => Consumer<AppState>(
         builder: (context, app, _) => Stack(
