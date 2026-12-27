@@ -232,8 +232,11 @@ void main() {
 
     final month = fmtDate(now).substring(0, 7);
     final own = File(p.join(hub, 'activity', 'reviewme', '$month.json')).readAsStringSync();
-    expect(own, contains('task_done'));
-    expect(own, contains('"kind": "habit"'));
+    final activity = jsonDecode(own) as Map;
+    expect(activity['format'], 'linkhub-activity');
+    final events = (activity['days'] as Map)[fmtDate(now)] as List;
+    final kinds = events.whereType<Map>().map((e) => e['kind']);
+    expect(kinds, containsAll(['task_done', 'habit']));
 
     expect(AppLink.parse('reviewme://plan?period=month&date=2026-12-01'), isA<LinkPlan>());
     expect((AppLink.parse('reviewme://plan?period=month&date=2026-12-01') as LinkPlan).period, 'month');
