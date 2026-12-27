@@ -16,7 +16,9 @@
     <application
         android:label="ReviewMe"
         android:name="${applicationName}"
-        android:icon="@mipmap/ic_launcher">
+        android:networkSecurityConfig="@xml/linkhub_network"
+        android:icon="@mipmap/suite_launcher"
+        android:roundIcon="@mipmap/suite_launcher">
         <activity
             android:name=".MainActivity"
             android:exported="true"
