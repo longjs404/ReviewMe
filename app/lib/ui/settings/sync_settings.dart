@@ -91,7 +91,9 @@ class _SyncSettingsPageState extends State<SyncSettingsPage> {
       throw const FormatException('ReviewMe 使用 OSS，请扫描对应的二维码');
     }
     if (!await confirmPair(context, 'ReviewMe', const [],
-        storage: info.oss != null, extra: info.extra.containsKey('llm') || info.passphrase.isNotEmpty)) return;
+        storage: info.oss != null, extra: info.extra.containsKey('llm') || info.passphrase.isNotEmpty)) {
+      return;
+    }
     if (!mounted) return;
     final msg = await app.applyConnectionCode(code);
     _loaded = false;
