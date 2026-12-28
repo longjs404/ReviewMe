@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:longjs_linkhub/model_card.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../ai/llm.dart';
@@ -44,6 +45,7 @@ class _AiSettingsPageState extends State<AiSettingsPage> {
         child: ListView(
           padding: const EdgeInsets.all(12),
           children: [
+            const ModelCard(),
             const Text(
               '用于复盘页的 AI 分析和年度报告起草。启用一家或几家，填 API Key；'
               '调用时按下面的顺序尝试，失败自动换下一家。模型名常有更新，可点“获取模型列表”选择。'
