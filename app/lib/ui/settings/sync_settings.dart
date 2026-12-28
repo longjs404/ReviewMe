@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rn_sync/rn_sync.dart';
+import 'package:longjs_linkhub/pairing.dart';
 
 import '../../core/util.dart';
 import '../../sync/engine.dart';
@@ -85,6 +86,13 @@ class _SyncSettingsPageState extends State<SyncSettingsPage> {
 
   Future<void> _applyCode(String code) async {
     final app = appOf(context, listen: false);
+    final info = ConnectionCode.parse(code);
+    if (info.extra['target'] == 'researchnote' && info.oss == null) {
+      throw const FormatException('ReviewMe 使用 OSS，请扫描对应的二维码');
+    }
+    if (!await confirmPair(context, 'ReviewMe', const [],
+        storage: info.oss != null, extra: info.extra.containsKey('llm') || info.passphrase.isNotEmpty)) return;
+    if (!mounted) return;
     final msg = await app.applyConnectionCode(code);
     _loaded = false;
     if (!mounted) return;
@@ -216,7 +224,7 @@ class _SyncSettingsPageState extends State<SyncSettingsPage> {
                 if (Platform.isAndroid)
                   FilledButton.tonalIcon(
                     icon: const Icon(Icons.qr_code_scanner),
-                    label: const Text('扫码连接'),
+                    label: const Text('扫码填写 OSS'),
                     onPressed: () async {
                       final code = await Navigator.of(context)
                           .push<String>(MaterialPageRoute(builder: (_) => const ScanPage()));
