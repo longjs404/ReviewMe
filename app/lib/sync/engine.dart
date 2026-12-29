@@ -119,7 +119,7 @@ class SyncEngine {
       final pushedSegs = await _push(r, groups[me] ?? const [], res);
       await _pull(r, groups, res);
       await _republish(r, groups, res);
-      await _compactOwn(r, [...?groups[me], ...pushedSegs], res);
+      if (pushedSegs.isNotEmpty) await _compactOwn(r, [...?groups[me], ...pushedSegs], res);
       await _writeDeviceInfo(r);
     } on SyncException catch (e) {
       res.error = e.message;
@@ -133,7 +133,7 @@ class SyncEngine {
   }
 
   Future<void> _ensureKeycheck(RemoteStore r) async {
-    if (_keychecked.contains(r.id)) return;
+    if (_keychecked.contains(_scope(r))) return;
     final obj = await r.get(keycheckKey);
     if (obj == null) {
       await r.put(keycheckKey, await _cipher.keycheckObject());
@@ -150,31 +150,48 @@ class SyncEngine {
           await r.put(keycheckKey, await _cipher.keycheckObject());
       }
     }
-    _keychecked.add(r.id);
+    _keychecked.add(_scope(r));
   }
 
-  String _pushKey(RemoteStore r) => 'push:${r.id}';
+  // The same transport can point at several buckets, prefixes or Hub roots.
+  String _scope(RemoteStore r) {
+    if (r is OssRemote) return 'oss:${r.config.endpoint}/${r.config.bucket}/${r.prefix}';
+    if (r is FolderRemote) return 'folder:${r.root}';
+    if (r is HubRemote) return 'hub:${r.urls.join('|')}';
+    return r.id;
+  }
+
+  // Only fill uncovered ranges. An interrupted upload can leave later
+  // segments present even when an earlier range needs repair.
+  Iterable<(int, int)> _gaps(List<SegmentRef> segments, int last) sync* {
+    var next = 1;
+    for (final s in segments) {
+      while (next <= last && next < s.from) {
+        final end = min(last, min(s.from - 1, next + segmentSize - 1));
+        yield (next, end);
+        next = end + 1;
+      }
+      next = max(next, s.to + 1);
+    }
+    while (next <= last) {
+      final end = min(last, next + segmentSize - 1);
+      yield (next, end);
+      next = end + 1;
+    }
+  }
 
   Future<List<SegmentRef>> _push(RemoteStore r, List<SegmentRef> ownSegs, RemoteSyncResult res) async {
-    var cursor = int.tryParse(store.db.meta(_pushKey(r)) ?? '') ?? 0;
-    // 远端丢了数据（换了存储桶、被清空）：从远端实际有的地方接着推
-    final coverage = contiguousEnd(ownSegs);
-    if (cursor > coverage) cursor = coverage;
     final out = <SegmentRef>[];
     final last = store.lastSeq;
-    var from = cursor + 1;
-    while (from <= last) {
-      final to = min(from + segmentSize - 1, last);
+    for (final (from, to) in _gaps(ownSegs, last)) {
       final ops = store.opsOfDevice(me, from, to);
+      if (ops.length != to - from + 1) throw SyncException('本机操作记录不完整，请检查备份');
       final key = segmentKey(me, from, to);
       await r.put(key, await _cipher.seal(encodeSegment(me, from, to, ops), key));
-      store.db.setMeta(_pushKey(r), '$to');
-      store.markPushed(to);
       res.pushed += ops.length;
       out.add(SegmentRef(key, me, from, to));
-      from = to + 1;
     }
-    if (cursor == last && last > 0) store.markPushed(last);
+    if (last > 0) store.markPushed(last);
     return out;
   }
 
@@ -200,17 +217,13 @@ class SyncEngine {
   Future<void> _republish(RemoteStore r, Map<String, List<SegmentRef>> groups, RemoteSyncResult res) async {
     for (final dev in store.knownDevices()) {
       if (dev == me) continue;
-      final remoteEnd = contiguousEnd(groups[dev] ?? const []);
-      final localEnd = store.knownSeq(dev);
-      var from = remoteEnd + 1;
-      while (from <= localEnd) {
-        final to = min(from + segmentSize - 1, localEnd);
+      final remoteSegments = groups[dev] ?? const <SegmentRef>[];
+      for (final (from, to) in _gaps(remoteSegments, store.knownSeq(dev))) {
         final ops = store.opsOfDevice(dev, from, to);
         if (ops.length != to - from + 1) break;
         final key = segmentKey(dev, from, to);
         await r.put(key, await _cipher.seal(encodeSegment(dev, from, to, ops), key));
         res.republished += ops.length;
-        from = to + 1;
       }
     }
   }
@@ -219,7 +232,19 @@ class SyncEngine {
   Future<void> _compactOwn(RemoteStore r, List<SegmentRef> own, RemoteSyncResult res) async {
     final segs = {for (final s in own) s.key: s}.values.toList()..sort((a, b) => a.from.compareTo(b.from));
     if (segs.length <= compactThreshold) return;
-    final victims = segs.sublist(0, segs.length - keepRecent);
+    // Never re-seal a growing lifetime archive. Merge only bounded spans.
+    final cold = segs.take(segs.length - keepRecent);
+    final victims = <SegmentRef>[];
+    final cap = max(64, segmentSize);
+    for (final seg in cold) {
+      if (seg.to - seg.from + 1 >= cap) continue;
+      if (victims.isNotEmpty && (seg.from != victims.last.to + 1 || seg.to - victims.first.from >= cap)) {
+        if (victims.length >= 2) break;
+        victims.clear();
+      }
+      victims.add(seg);
+    }
+    if (victims.length < 2) return;
     final from = victims.first.from;
     final to = victims.map((s) => s.to).reduce(max);
     if (contiguousEnd(victims, start: from - 1) != to) return;
@@ -240,7 +265,7 @@ class SyncEngine {
 
   Future<void> _writeDeviceInfo(RemoteStore r) async {
     final mark = '$deviceName|${todayKey()}|${store.lastSeq ~/ 200}';
-    if (store.db.meta('devinfo:${r.id}') == mark) return;
+    if (store.db.meta('devinfo:${_scope(r)}') == mark) return;
     final key = deviceKey(me);
     final body = utf8.encode(
       jsonEncode({
@@ -252,7 +277,7 @@ class SyncEngine {
       }),
     );
     await r.put(key, await _cipher.seal(body, key));
-    store.db.setMeta('devinfo:${r.id}', mark);
+    store.db.setMeta('devinfo:${_scope(r)}', mark);
   }
 
   /// 远端上登记过的设备。
@@ -287,7 +312,7 @@ class SyncEngine {
     final back = await r.get(key);
     await r.delete(key);
     if (back == null || utf8.decode(back) != 'ok') throw SyncException('${r.label} 读写不一致');
-    _keychecked.remove(r.id);
+    _keychecked.remove(_scope(r));
     await _ensureKeycheck(r);
     final listing = await r.listAll(opsPrefix);
     final devs = groupSegments([for (final o in listing) ?parseSegmentKey(o.key)]).keys.length;

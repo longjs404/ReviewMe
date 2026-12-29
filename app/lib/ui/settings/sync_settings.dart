@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:longjs_linkhub/sync_delay_tile.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rn_sync/rn_sync.dart';
@@ -79,8 +80,7 @@ class _SyncSettingsPageState extends State<SyncSettingsPage> {
     }
     app.settings.set('device_name', _device.text.trim());
     await app.sync.saveConfig(ossEnabled: _ossOn, oss: _oss, passphrase: _pass.text);
-    if (mounted) toast(context, '已保存，开始同步');
-    await app.sync.syncNow();
+    if (mounted) toast(context, '已保存。要获取其他设备的更新，请点立即同步');
     if (mounted) setState(() {});
   }
 
@@ -196,8 +196,18 @@ class _SyncSettingsPageState extends State<SyncSettingsPage> {
               child: ListTile(
                 leading: const Icon(Icons.info_outline),
                 title: Text(s.stateText),
-                subtitle: Text('本机：${s.deviceName}。断网时照常记录，联网后自动同步；同一条记录在两台设备上同时修改，以后改的为准，文字会保留两个版本。'),
+                subtitle: Text('本机：${s.deviceName}。离线时照常记录。同一条记录在两台设备上同时修改，以后改的为准，文字会保留两个版本。'),
               ),
+            ),
+            SyncDelayTile(
+              enabled: app.settings.autoSync,
+              minutes: app.settings.syncMinutes,
+              onChanged: (enabled, minutes) {
+                app.settings.autoSync = enabled;
+                app.settings.syncMinutes = minutes;
+                app.sync.start();
+                setState(() {});
+              },
             ),
             const SizedBox(height: 8),
             Wrap(

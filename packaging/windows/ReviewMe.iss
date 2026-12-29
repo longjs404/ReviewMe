@@ -1,6 +1,6 @@
-; ReviewMe Windows 安装包（Inno Setup 6）。CI 里用：ISCC /DAppVersion=2.1.1 /DBuildNumber=12 ReviewMe.iss
+; ReviewMe Windows 安装包（Inno Setup 6）。CI 里用：ISCC /DAppVersion=2.1.2 /DBuildNumber=12 ReviewMe.iss
 #ifndef AppVersion
-  #define AppVersion "2.1.1"
+  #define AppVersion "2.1.2"
 #endif
 #ifndef BuildNumber
   #define BuildNumber "0"

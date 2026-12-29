@@ -24,7 +24,7 @@ import 'services/url_scheme.dart';
 import 'core/plan.dart';
 import 'sync/engine.dart';
 
-const appVersion = '2.1.1';
+const appVersion = '2.1.2';
 
 /// 全局状态：数据库、同步、大模型、联动。数据一变就通知界面刷新。
 class AppState extends ChangeNotifier {
@@ -186,7 +186,6 @@ class AppState extends ChangeNotifier {
     _background = true;
     await sync.load();
     sync.start();
-    unawaited(sync.syncNow());
     unawaited(native.setSecure(lock.enabled && lock.secure));
     reminders.onOpen = _onNotification;
     unawaited(reminders.reschedule(repo).catchError((_) {}));
@@ -222,7 +221,7 @@ class AppState extends ChangeNotifier {
 
   /// 回到前台（手机切回来、窗口获得焦点）：同步、联动、需要时备份。
   void onResume() {
-    unawaited(sync.syncNow());
+    if (_background) sync.start();
     lock.onForeground();
     if (!_background) return;
     unawaited(backup.runIfDue());
@@ -358,7 +357,6 @@ class AppState extends ChangeNotifier {
       final n = await llm.importFromConnection(asMap(llmCfg));
       if (n > 0) parts.add('$n 家大模型');
     }
-    unawaited(sync.syncNow());
     notifyListeners();
     return parts.isEmpty ? '连接码里没有可用的设置' : '已导入：${parts.join('、')}';
   }
