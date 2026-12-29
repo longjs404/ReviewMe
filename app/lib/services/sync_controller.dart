@@ -1,8 +1,8 @@
-import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
+import 'package:longjs_linkhub/change_sync.dart';
 import 'package:rn_sync/rn_sync.dart';
 
 import '../core/util.dart';
@@ -27,9 +27,14 @@ class SyncController extends ChangeNotifier {
   String passphrase = '';
 
   bool _running = false;
-  bool _again = false;
-  Timer? _timer;
-  Timer? _debounce;
+  late final ChangeSync _queue = ChangeSync(
+    read: engine.store.db.meta,
+    write: engine.store.db.setMeta,
+    ready: () => settings.autoSync && hasRemotes && cipherError == null,
+    minutes: () => settings.syncMinutes,
+    run: syncNow,
+  );
+  bool _closed = false;
   DateTime? lastSyncAt;
   DateTime? lastAttemptAt;
   RemoteSyncResult? lastResult;
@@ -178,51 +183,41 @@ class SyncController extends ChangeNotifier {
   }
 
   Future<void> syncNow() async {
-    if (_running) {
-      _again = true;
-      return;
-    }
-    final r = remote();
-    if (r == null || cipherError != null) {
-      notifyListeners();
-      return;
-    }
+    if (_closed || _running || !hasRemotes || cipherError != null) return;
+    _queue.begin();
     _running = true;
     lastAttemptAt = DateTime.now();
     notifyListeners();
+    var success = false;
     try {
-      do {
-        _again = false;
+      final r = remote()!;
+      try {
         final res = await engine.sync(r);
         lastResult = res;
-        if (res.ok) lastSyncAt = DateTime.now();
-        if (!res.ok || res.summary != '已是最新') _log('${r.label}：${res.summary}');
-      } while (_again);
+        success = res.ok;
+        if (!res.ok || res.summary != '已是最新') _log('${r.label} · ${res.summary}');
+      } finally {
+        if (r != testRemote) await r.close();
+      }
+      if (success) lastSyncAt = DateTime.now();
     } catch (e) {
-      _log('同步出错：$e');
+      success = false;
+      _log('同步出错 · $e');
     } finally {
-      if (r != testRemote) await r.close();
       _running = false;
-      notifyListeners();
+      _queue.finish(success);
+      if (!_closed) notifyListeners();
     }
   }
 
-  /// 本地有改动后稍等几秒再推（连续修改时合并成一次）。
-  void schedule({Duration delay = const Duration(seconds: 8)}) {
-    if (!settings.autoSync || !hasRemotes) {
-      notifyListeners();
-      return;
-    }
-    _debounce?.cancel();
-    _debounce = Timer(delay, syncNow);
+  void schedule({bool restored = false}) {
+    if (_closed || (!restored && pending == 0)) return;
+    _queue.changed();
     notifyListeners();
   }
 
   void start() {
-    _timer?.cancel();
-    _timer = null;
-    if (!settings.autoSync || !hasRemotes) return;
-    _timer = Timer.periodic(Duration(seconds: settings.syncIntervalSec), (_) => syncNow());
+    if (!_closed) _queue.resume(unsent: pending > 0);
   }
 
   Future<String> test() async {
@@ -253,8 +248,8 @@ class SyncController extends ChangeNotifier {
 
   @override
   void dispose() {
-    _timer?.cancel();
-    _debounce?.cancel();
+    _closed = true;
+    _queue.dispose();
     super.dispose();
   }
 }

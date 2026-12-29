@@ -2,7 +2,7 @@ name: reviewme
 description: "ReviewMe 复盘：日、周、月、年、三年、五年、十年七个周期的复盘，手机与电脑经阿里云 OSS 同步"
 publish_to: 'none'
 
-version: 2.1.1
+version: 2.1.2
 
 environment:
   sdk: ^3.14.0
@@ -12,7 +12,7 @@ dependencies:
     git:
       url: https://github.com/longjs404/JobFinder.git
       path: linkhub
-      ref: cb9675fd90b1423e80817fa81250f3adb702ae59
+      ref: 9394d098c666ba0751afc9a3a75ee452ff098eaf
   flutter:
     sdk: flutter
   material_ui: ^1.1.0

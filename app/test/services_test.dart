@@ -117,6 +117,36 @@ void main() {
     app.dispose();
   });
 
+  test('空闲不联网，手动同步后不重复发操作，只有缺口需要补齐', () async {
+    final remote = MemoryRemote();
+    final app = AppState.forTest(p.join(tmp.path, 'quiet'));
+    addTearDown(app.dispose);
+    app.sync.testRemote = remote;
+    expect(app.settings.syncMinutes, 30);
+    app.settings.syncMinutes = 12;
+    app.sync.start();
+    expect(remote.requests, 0);
+    final t = app.repo.activeTemplate('week');
+    for (var i = 0; i < 3; i++) {
+      app.repo.saveEntry('week', '2026-W50', {'output_main': '草稿$i'}, const ['论文'], t.id);
+      await app.sync.syncNow();
+    }
+    expect(app.sync.pending, 0);
+    final keys = remote.objects.keys.where((k) => k.startsWith(opsPrefix)).toList();
+    expect(keys, hasLength(3));
+    final last = remote.objects[keys.last];
+    remote.objects.remove(keys[1]);
+    await app.sync.syncNow();
+    expect(remote.objects[keys.last], same(last));
+    expect(remote.objects.containsKey(keys[1]), isTrue);
+    await app.sync.syncNow();
+    expect(app.sync.lastResult!.pushed, 0);
+    final before = remote.requests;
+    app.sync.start();
+    await Future<void>.delayed(Duration.zero);
+    expect(remote.requests, before);
+  });
+
   test('两台设备经 OSS（内存模拟）加密同步', () async {
     final remote = MemoryRemote();
     final a = AppState.forTest(p.join(tmp.path, 'a'));

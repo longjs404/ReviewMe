@@ -401,7 +401,7 @@ class _DataSettingsPageState extends State<DataSettingsPage> {
         n = await app.backup.restore(bytes, passphrase: pass);
       }
       if (mounted) toast(context, n == 0 ? '备份里的内容这里都有了' : '已恢复，合并了 $n 条改动');
-      await app.sync.syncNow();
+      if (n > 0) app.sync.schedule(restored: true);
     });
   }
 
