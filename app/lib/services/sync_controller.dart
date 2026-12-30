@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:longjs_linkhub/change_sync.dart';
+import 'package:longjs_linkhub/managed_oss.dart';
 import 'package:rn_sync/rn_sync.dart';
 
 import '../core/util.dart';
@@ -22,6 +23,8 @@ class SyncController extends ChangeNotifier {
   final LocalSettings settings;
   final SecretStore secrets;
 
+  ManagedOss? managed;
+  bool get automatic => managed?.automatic(settings.autoSync) ?? settings.autoSync;
   bool ossEnabled = false;
   OssConfig? oss;
   String passphrase = '';
@@ -30,8 +33,8 @@ class SyncController extends ChangeNotifier {
   late final ChangeSync _queue = ChangeSync(
     read: engine.store.db.meta,
     write: engine.store.db.setMeta,
-    ready: () => settings.autoSync && hasRemotes && cipherError == null,
-    minutes: () => settings.syncMinutes,
+    ready: () => automatic && hasRemotes && cipherError == null,
+    minutes: () => managed?.minutes ?? settings.syncMinutes,
     run: syncNow,
   );
   bool _closed = false;
@@ -90,6 +93,12 @@ class SyncController extends ChangeNotifier {
       'access_key_secret': await secrets.read('oss.secret') ?? '',
     });
     passphrase = await secrets.read('sync.passphrase') ?? '';
+    final profile = managed = ManagedOss.load('reviewme');
+    if (profile != null) {
+      oss = OssConfig.fromJson(profile.config);
+      ossEnabled = profile.valid && oss != null;
+      passphrase = profile.password;
+    }
     engine.deviceName = deviceName;
     await _setupCipher();
   }
@@ -119,7 +128,7 @@ class SyncController extends ChangeNotifier {
         engine.cipher = SyncCipher.fromKeyBytes(base64.decode(parts[1]));
       } else {
         final key = await SyncCipher.deriveKeyBytes(passphrase);
-        await secrets.write('sync.key', '$tag:${base64.encode(key)}');
+        if (managed == null) await secrets.write('sync.key', '$tag:${base64.encode(key)}');
         engine.cipher = SyncCipher.fromKeyBytes(key);
       }
     } catch (e) {
@@ -128,6 +137,7 @@ class SyncController extends ChangeNotifier {
   }
 
   Future<void> saveConfig({required bool ossEnabled, OssConfig? oss, required String passphrase}) async {
+    if (managed != null) throw const FormatException('请在 LinkHub 修改统一同步方案');
     this.ossEnabled = ossEnabled && oss != null;
     this.oss = oss;
     final ossJson = oss?.toJson()?..remove('access_key_secret');
@@ -159,10 +169,20 @@ class SyncController extends ChangeNotifier {
 
   /// 用连接码（ResearchNote 或 ReviewMe 的）填好 OSS 和口令。
   Future<void> applyConnection(ConnectionInfo info) async {
+    final shared = info.extra['managed'] == true;
+    if (shared) {
+      if (managed != null || info.extra['target'] != 'reviewme' || info.oss?.prefix != 'reviewme/') {
+        throw const FormatException('请使用 LinkHub 中本应用的配对码');
+      }
+      final delay = info.extra['minutes'];
+      if (delay is int && delay >= 1 && delay <= 1440) settings.syncMinutes = delay;
+      if (info.extra['auto'] == 'auto') settings.autoSync = true;
+      if (info.extra['auto'] == 'manual') settings.autoSync = false;
+    }
     await saveConfig(
       ossEnabled: info.oss != null ? true : ossEnabled,
       oss: info.oss != null ? adaptOss(info.oss!) : oss,
-      passphrase: info.passphrase.isNotEmpty ? info.passphrase : passphrase,
+      passphrase: shared || info.passphrase.isNotEmpty ? info.passphrase : passphrase,
     );
   }
 
@@ -184,6 +204,11 @@ class SyncController extends ChangeNotifier {
 
   Future<void> syncNow() async {
     if (_closed || _running || !hasRemotes || cipherError != null) return;
+    if (managed?.current == false) {
+      cipherError = 'LinkHub 账户变更，请重新启动本应用';
+      notifyListeners();
+      return;
+    }
     _queue.begin();
     _running = true;
     lastAttemptAt = DateTime.now();

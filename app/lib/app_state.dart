@@ -24,7 +24,7 @@ import 'services/url_scheme.dart';
 import 'core/plan.dart';
 import 'sync/engine.dart';
 
-const appVersion = '2.1.2';
+const appVersion = '2.2.0';
 
 /// 全局状态：数据库、同步、大模型、联动。数据一变就通知界面刷新。
 class AppState extends ChangeNotifier {
